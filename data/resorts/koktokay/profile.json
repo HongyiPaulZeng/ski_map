@@ -1,0 +1,28 @@
+{
+  "id": "koktokay",
+  "name": "可可托海",
+  "bbox_wgs84": [47.149, 89.990, 47.196, 90.102],
+  "origin_wgs84": [90.047, 47.173],
+  "difficulty_map": {
+    "novice": "beginner",
+    "easy": "beginner",
+    "intermediate": "intermediate",
+    "advanced": "advanced",
+    "expert": "expert",
+    "freeride": "freeride"
+  },
+  "lift_defaults": {
+    "est_speed_mps": 2.5,
+    "boarding_sec": 60,
+    "est_sec_by_type": {
+      "gondola": 420, "chairlift": 300, "tbar": 240, "platter": 180,
+      "ropetow": 120, "jbar": 240, "cable_car": 420, "magic_carpet": 60
+    }
+  },
+  "aisquare_reference": {
+    "pistes": "https://www.aisquare.online/ski/resorts/koktokay/pistes.geojson",
+    "lifts": "https://www.aisquare.online/ski/resorts/koktokay/lifts.geojson",
+    "note": "way_id 映射補名参考，带预估/高危字样需人工复核（详细设计 附录 A）"
+  },
+  "notes": "bbox 为初版估算（1900 雪具大厅 ~4507 山顶范围），M1 校准点之一"
+}

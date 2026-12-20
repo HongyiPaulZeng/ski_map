@@ -25,3 +25,5 @@ DerivedData/
 # 系统
 Thumbs.db
 .DS_Store
+
+engine/.cache/
