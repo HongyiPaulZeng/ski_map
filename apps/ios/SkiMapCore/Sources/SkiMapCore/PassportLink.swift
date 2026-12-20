@@ -1,5 +1,5 @@
 import Foundation
-import SkiMapCore
+
 
 /// PassportLink 传输协议（一期 Mock / 二期 CoreBluetooth 实现同一协议）
 public protocol PassportTransport: AnyObject, Sendable {
