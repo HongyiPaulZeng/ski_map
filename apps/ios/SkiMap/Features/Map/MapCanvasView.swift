@@ -75,7 +75,7 @@ struct MapCanvasView: View {
             return
         }
         let rect = basemapRect(size: size)
-        ctx.draw(Image(basemap), in: rect)
+        ctx.draw(Image(uiImage: basemap), in: rect)
     }
 
     /// 底图像素框覆盖的局部米制范围 → 屏幕
