@@ -1,4 +1,5 @@
 import SwiftUI
+import SkiMapCore
 
 /// 导航横幅（详细设计 §4.13 导航横幅页）
 struct NavBannerView: View {

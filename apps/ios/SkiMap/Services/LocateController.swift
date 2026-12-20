@@ -1,5 +1,6 @@
 import Foundation
 import SkiMapCore
+import SwiftUI // @Observable 宏展开需要
 
 /// 判定引擎的 App 侧装配：定位流 → 过滤 → 投影 → 引擎 → 事件
 /// 事件双出口：AnnounceService（ENTER→TTS）+ UI 状态
@@ -8,7 +9,7 @@ final class LocateController {
 
     // MARK: 状态（UI 绑定）
     var currentPisteName: String?
-    var currentPisteColor: DifficultyStyle.Color = .unknown
+    var currentPisteColor: SwiftUI.Color = .gray
     var speed: Double = 0
     var lastAnnounced: String?
     var isRunning = false
@@ -96,7 +97,7 @@ final class LocateController {
             if let piste = package.pistes.first(where: { $0.id == ev.pisteID }),
                let text = AnnounceText.enter(piste: piste) {
                 currentPisteName = piste.name
-                currentPisteColor = DifficultyStyle(piste.difficulty).uiColor
+                currentPisteColor = DifficultyStyle(piste.difficulty).c
                 lastAnnounced = text
                 onEnter(piste, text)
             }
