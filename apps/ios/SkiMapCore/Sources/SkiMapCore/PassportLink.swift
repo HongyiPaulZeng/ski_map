@@ -15,7 +15,7 @@ public final class MockPassportTransport: PassportTransport, @unchecked Sendable
     private var stateCont: AsyncStream<Bool>.Continuation?
 
     public let frames: AsyncStream<PassportFrame.Chunk>
-    private var frameCont: AsyncStream<PassportFrame.Chunk>?
+    private var frameCont: AsyncStream<PassportFrame.Chunk>.Continuation?
 
     public var dropEvery = 0            // 每 n 片丢 1 片（0=不丢）
     public var shuffleFirst = false     // 首帧乱序发送
