@@ -1,0 +1,27 @@
+name: SkiMap
+options:
+  bundleIdPrefix: com.hongyipaulzeng
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+targets:
+  SkiMap:
+    type: application
+    platform: iOS
+    sources:
+      - path: SkiMap
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hongyipaulzeng.skimap
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: 雪图
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""

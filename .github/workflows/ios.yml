@@ -17,21 +17,46 @@ jobs:
       - name: Show environment
         run: |
           xcodebuild -version
-          swift --version
+          xcodebuild -showsdks | head -20
 
-      # I0 阶段：仓库尚无 Xcode 工程，此 step 为占位
-      # 工程就位后替换为：
-      #   xcodebuild archive -scheme SkiMap -configuration Debug \
-      #     -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO \
-      #     -archivePath build/SkiMap.xcarchive
-      #   并压缩 build/SkiMap.xcarchive/Products/Applications/SkiMap.app 为 artifact
-      - name: Placeholder (no Xcode project yet)
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        working-directory: apps/ios
         run: |
-          echo "I0 CI 骨架跑通。等待 apps/ios 工程就位后启用真实构建。"
+          set -o pipefail
+          xcodebuild build \
+            -project SkiMap.xcodeproj \
+            -scheme SkiMap \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" | tail -40
 
-      - name: Upload placeholder artifact
+      - name: Package .app
+        working-directory: apps/ios
+        run: |
+          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
+          echo "APP=$APP"
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$APP" out/SkiMap-unsigned.zip
+          ls -lh out
+
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: skimap-ci-probe
-          path: .github/workflows/ios.yml
+          name: SkiMap-unsigned
+          path: apps/ios/out/SkiMap-unsigned.zip
           retention-days: 90
+
+      - name: Note
+        run: |
+          echo "未签名 .app 产物：Windows 上用 Sideloadly + 免费 Apple ID 签名安装"
+          echo "安装后 7 天有效期；雪季行程 9 天，需带笔记本用 AltStore 续签"
