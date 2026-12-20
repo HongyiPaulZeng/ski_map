@@ -94,8 +94,8 @@ public enum PassportFrame {
                 }
             }
             var buf = buffers[c.seq] ?? [:]
-            if buf[c.idx] != nil { return nil }                      // 重复分片：丢
-            buf[c.idx] = c.payload
+            if buf[Int(c.idx)] != nil { return nil }              // 重复分片：丢
+            buf[Int(c.idx)] = c.payload
             buffers[c.seq] = buf
             lastSeq[c.type] = max(lastSeq[c.type] ?? 0, c.seq)
             if buf.count == Int(c.total) {
