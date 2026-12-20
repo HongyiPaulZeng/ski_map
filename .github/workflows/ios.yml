@@ -1,0 +1,37 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # I0 阶段：仓库尚无 Xcode 工程，此 step 为占位
+      # 工程就位后替换为：
+      #   xcodebuild archive -scheme SkiMap -configuration Debug \
+      #     -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO \
+      #     -archivePath build/SkiMap.xcarchive
+      #   并压缩 build/SkiMap.xcarchive/Products/Applications/SkiMap.app 为 artifact
+      - name: Placeholder (no Xcode project yet)
+        run: |
+          echo "I0 CI 骨架跑通。等待 apps/ios 工程就位后启用真实构建。"
+
+      - name: Upload placeholder artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skimap-ci-probe
+          path: .github/workflows/ios.yml
+          retention-days: 90

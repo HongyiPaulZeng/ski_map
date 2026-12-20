@@ -1,0 +1,161 @@
+# 雪场包 JSON Schema（resort-package v1）
+
+> 状态：**冻结**（I0）。引擎产出（package.json）与此处一致；App 侧 PackageStore 按此校验。
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SkiMap Resort Package",
+  "type": "object",
+  "required": ["schema_version", "resort", "generated_at", "sources", "pistes", "lifts", "graph"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "resort": {
+      "type": "object",
+      "required": ["id", "name", "bbox", "origin"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+        "origin": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "elevation": {
+          "type": "object",
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        }
+      }
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "license"],
+        "properties": {
+          "name": { "type": "string" },
+          "license": { "type": "string" },
+          "url": { "type": "string" },
+          "snapshot": { "type": "string", "format": "date" }
+        }
+      }
+    },
+    "pistes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "difficulty", "polyline", "length_m"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "ref": { "type": ["string", "null"] },
+          "difficulty": { "enum": ["beginner", "intermediate", "advanced", "expert", "freeride"] },
+          "source_way_ids": { "type": "array", "items": { "type": "integer" } },
+          "length_m": { "type": "number" },
+          "drop_m": { "type": "number" },
+          "avg_slope_deg": { "type": "number" },
+          "status": { "type": "string" },
+          "polyline": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+          }
+        }
+      }
+    },
+    "lifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "from", "to"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": ["string", "null"] },
+          "type": { "enum": ["gondola", "chairlift", "tbar", "platter", "ropetow", "jbar", "cable_car", "magic_carpet", "mixed"] },
+          "source_way_id": { "type": "integer" },
+          "length_m": { "type": "number" },
+          "est_sec": { "type": "number" },
+          "bidirectional": { "type": "boolean", "default": false },
+          "from": { "$ref": "#/$defs/xy" },
+          "to": { "$ref": "#/$defs/xy" },
+          "station_nodes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "xy"],
+            "properties": {
+              "id": { "type": "string" },
+              "xy": { "$ref": "#/$defs/xy" },
+              "alt": { "type": "number" }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "u", "v", "type", "length_m"],
+            "properties": {
+              "id": { "type": "string" },
+              "u": { "type": "string" },
+              "v": { "type": "string" },
+              "type": { "enum": ["piste", "lift", "link"] },
+              "piste_id": { "type": "string" },
+              "lift_id": { "type": "string" },
+              "length_m": { "type": "number" },
+              "weight_sec": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "enum": ["UNNAMED_PISTE", "BRANCHED_PISTE", "ISOLATED_COMPONENT", "SNAP_LINK_ADDED"] },
+          "count": { "type": "integer" },
+          "way_ids": { "type": "array", "items": { "type": "integer" } },
+          "nodes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "xy": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "局部米制坐标（origin 为原点）；米制误差可忽略的 Mercator 或 UTM"
+    }
+  }
+}
+```
+
+## 坐标约定（重要变更提示）
+
+- 早期文档示例写入的 `origin` 为示例值（如 446.44/11.xx 类型笔误），**M1 落地时必须按 profile.json 校准值覆盖**
+- `origin[0]=经度, origin[1]=纬度`；`bbox=[min_lon, min_lat, max_lon, max_lat]`
+
+## basemap 伴生文件（geo.json）
+
+```json
+{
+  "image": "basemap.png",
+  "width": 4096, "height": 4096,
+  "top_left": [lon, lat], "bottom_right": [lon, lat],
+  "projection": "web-mercator(局部近似)",
+  "attribution": "AWS Terrain Tiles (USGS/NOAA) …"
+}
+```
