@@ -14,7 +14,7 @@ struct NavBannerView: View {
             if let c = controller, c.isRunning {
                 HStack {
                     Circle()
-                        .fill(c.currentPisteColor.c)
+                        .fill(c.currentPisteColor)
                         .frame(width: 12, height: 12)
                     Text(c.currentPisteName ?? "雪道外")
                         .font(.headline)
