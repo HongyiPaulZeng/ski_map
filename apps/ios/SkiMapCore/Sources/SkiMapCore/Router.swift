@@ -48,8 +48,10 @@ public struct Router {
         self.pkg = pkg
         self.nodes = Dictionary(uniqueKeysWithValues:
             pkg.graph.nodes.map { ($0.id, ($0.xy[0], $0.xy[1])) })
-        self.pistesByID = Dictionary(pkg.pistes.map { ($0.id, $0) })
-        self.liftsByID = Dictionary(pkg.lifts.map { ($0.id, $0) })
+        self.pistesByID = Dictionary(uniqueKeysWithValues:
+            pkg.pistes.map { ($0.id, $0) })
+        self.liftsByID = Dictionary(uniqueKeysWithValues:
+            pkg.lifts.map { ($0.id, $0) })
         self.liftsByWay = Dictionary(
             pkg.lifts.compactMap { l in
                 guard let way = l.sourceWayID else { return nil }
@@ -75,13 +77,13 @@ public struct Router {
         case "link":
             return (e.lengthM ?? 0) / 3.0
         default:
-            let p = e.pisteID.flatMap { pistes[$0] }
+            let p = e.pisteId.flatMap { pistes[$0] }
             let diff = p?.difficulty ?? "unknown"
             return (e.lengthM ?? 0) / (speedByDiff[diff] ?? 5.0)
         }
     }
 
-    /// 鐩爣锛歿kind: "piste"|"lift", id}
+    /// Target: kind piste|lift, id
     public func route(from startXY: (Double, Double),
                       target: (kind: String, id: String)) -> Result<RouteResult, RouteError> {
         guard !nodes.isEmpty else { return .failure(.emptyGraph) }
@@ -106,7 +108,8 @@ public struct Router {
         var closed: Set<String> = []
 
         while !open.isEmpty {
-            open.sort { $0.0 < $1.0 }      // 灏忓浘鏃犻渶鍫?            let (_, g, cur) = open.removeFirst()
+            open.sort { $0.0 < $1.0 }      // 小图无需堆
+            let (_, g, cur) = open.removeFirst()
             if closed.contains(cur) { continue }
             closed.insert(cur)
             if goals.contains(cur) {
@@ -180,14 +183,15 @@ public struct Router {
                                 lengthM: e.lengthM ?? 0,
                                 sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
             default:
-                let p = e.pisteID.flatMap { pistesByID[$0] }
+                let p = e.pisteId.flatMap { pistesByID[$0] }
                 legs.append(Leg(type: "piste", name: p?.name,
-                                refID: e.pisteID ?? "-",
+                                refID: e.pisteId ?? "-",
                                 lengthM: e.lengthM ?? 0,
                                 sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
             }
         }
-        // 鍚堝苟鍚?piste 鐩搁偦娈?        var merged: [Leg] = []
+        // 合并同 piste 相邻段
+        var merged: [Leg] = []
         for lg in legs {
             if let last = merged.last, lg.type == "piste", last.type == "piste",
                lg.refID == last.refID {
