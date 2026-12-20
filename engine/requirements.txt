@@ -1,0 +1,7 @@
+shapely>=2.0
+pyproj>=3.6
+numpy>=1.26
+Pillow>=10.0
+networkx>=3.2
+gpxpy>=1.6
+pytest>=8.0
