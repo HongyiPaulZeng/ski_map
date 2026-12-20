@@ -6,27 +6,54 @@ struct MapHomeView: View {
     @State private var loaded: PackageStore.LoadedPackage?
     @State private var loadError: String?
     @State private var showList = false
+    @State private var navOn = false
+    private let location = LocationService()
 
     var body: some View {
         NavigationStack {
             Group {
                 if let loaded {
-                    MapCanvasView(pkg: loaded.package,
-                                  geo: loaded.geo,
-                                  basemap: loadImage(loaded.basemapURL))
-                        .ignoresSafeArea(edges: .bottom)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button {
-                                    showList = true
-                                } label: {
-                                    Image(systemName: "list.bullet")
-                                }
+                    ZStack(alignment: .top) {
+                        MapCanvasView(pkg: loaded.package,
+                                      geo: loaded.geo,
+                                      basemap: loadImage(loaded.basemapURL))
+                            .ignoresSafeArea(edges: .bottom)
+                        VStack {
+                            if navOn {
+                                NavBannerView(loaded: loaded, location: location)
+                                    .padding(.horizontal)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                showList = true
+                            } label: {
+                                Image(systemName: "list.bullet")
                             }
                         }
-                        .sheet(isPresented: $showList) {
-                            PisteListView(pkg: loaded.package)
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button {
+                                navOn.toggle()
+                                if navOn {
+                                    location.start()
+                                    AudioSessionManager.shared.activateForNavigation()
+                                } else {
+                                    location.stop()
+                                    AudioSessionManager.shared.deactivate()
+                                }
+                            } label: {
+                                Image(systemName: navOn
+                                      ? "speaker.wave.3.fill"
+                                      : "speaker.slash")
+                            }
                         }
+                    }
+                    .sheet(isPresented: $showList) {
+                        PisteListView(pkg: loaded.package)
+                    }
                 } else if let loadError {
                     ContentUnavailableView("加载失败",
                                            systemImage: "exclamationmark.triangle",
