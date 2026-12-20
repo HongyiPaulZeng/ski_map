@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// MQTT 传输协议（GroupService 依赖）：真机 CocoaMQTT / 测试 Mock 实现此协议
 public protocol MQTTPubSub: AnyObject, Sendable {
@@ -91,6 +92,7 @@ public final class GroupService {
         let exp = Int(Date().addingTimeInterval(24 * 3600).timeIntervalSince1970)
         myMem = "m" + Self.randomHex(2)
         iAmLeader = true
+        joinInfo = JoinInfo(g: g, k: pass, e: exp)
         startJoined(grp: g, passphrase: pass, expiry: exp)
         members = [Member(mem: myMem, name: name)]
     }
@@ -101,9 +103,7 @@ public final class GroupService {
         return "skimap://join?g=\(info.g)&k=\(info.k)&e=\(info.e)"
     }
 
-    public var joinInfo: JoinInfo? {
-        didSet { if let i = joinInfo { applyJoin(i, name: myNameFallback) } }
-    }
+    public private(set) var joinInfo: JoinInfo?
     private var myNameFallback = "我"
     private var storedPass = ""
 

@@ -79,21 +79,15 @@ final class GroupServiceTests: XCTestCase {
                               course: 0, t: Date().timeIntervalSince1970, acc: 6)
         try await Task.sleep(nanoseconds: 200_000_000)
         await a.publishLoc(fix, piste: "p2", onLift: false)
-        guard let (topic, data) = a.transportPublished(bus) else {
-            // transport 私有；这里通过 bus.published 验证
+        guard let last = bus.published.last else {
             return XCTFail("A 未发布")
         }
-        bus2.onMessage?(topic, data)
-        try await Task.sleep(nanoseconds: 200_000_000)
+        // 复位 A 的频控（测试内直接驱动 B）
+        bus2.onMessage?(last.0, last.1)
+        try await Task.sleep(nanoseconds: 300_000_000)
 
-        // B 收到 A（mem != B）
-        XCTAssertEqual(b.members.count, 1)      // 只有 B 自己？A 的消息应被加入
-    }
-}
-
-extension GroupService {
-    /// 测试辅助：读取上次发布（经 mock 总线）
-    func transportPublished(_ bus: MockMQTT) -> (String, Data)? {
-        bus.published.last
+        // B 收到 A：成员表 = B 自己 + A
+        XCTAssertEqual(b.members.count, 2)
+        XCTAssertTrue(b.members.contains { $0.piste == "p2" })
     }
 }

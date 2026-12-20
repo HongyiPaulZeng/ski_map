@@ -23,12 +23,12 @@ public final class MockPassportTransport: PassportTransport, @unchecked Sendable
     private var sentChunks: [Data] = []
 
     public init() {
-        var sc: AsyncStream<Bool>.Continuation?
-        stateStream = AsyncStream { sc = $0 }
-        stateCont = sc
-        var fc: AsyncStream<PassportFrame.Chunk>?
-        frames = AsyncStream { fc = $0 }
-        frameCont = fc
+        let (sStream, sCont) = AsyncStream<Bool>.makeStream()
+        stateStream = sStream
+        stateCont = sCont
+        let (fStream, fCont) = AsyncStream<PassportFrame.Chunk>.makeStream()
+        frames = fStream
+        frameCont = fCont
     }
 
     public func connect() {
