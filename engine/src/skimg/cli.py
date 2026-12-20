@@ -16,6 +16,9 @@ REPO = Path(__file__).resolve().parents[3]          # D:\ski_map
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from skimg.fetch_osm import fetch_overpass  # noqa: E402
+from skimg.normalize import load_aisquare_reference, normalize  # noqa: E402
+from skimg.topo import build_graph, merge_same_name  # noqa: E402
+from skimg.package import build_package, write_package  # noqa: E402
 
 
 def load_profile(resort_id: str) -> dict:
@@ -42,6 +45,43 @@ def cmd_fetch(args):
           % (len(data["elements"]), ways_downhill, ways_lift, nodes_lift))
 
 
+def cmd_build(args):
+    prof = load_profile(args.resort)
+    min_lat, min_lon, max_lat, max_lon = prof["bbox_wgs84"]
+    data = fetch_overpass(args.resort, (min_lat, min_lon, max_lat, max_lon))
+
+    n = normalize(data, prof)
+    print("normalized: pistes=%d lifts=%d warnings=%d"
+          % (len(n.pistes), len(n.lifts), len(n.warnings)))
+
+    # aisquare 覆盖层补名（伪名跳过；带预估字样仍写入但标 source 待人工复核）
+    if not args.no_reference:
+        ref = load_aisquare_reference(args.resort)
+        applied = 0
+        for p in n.pistes + n.lifts:
+            info = ref.get(p.way_id)
+            if info and not getattr(p, "name", None):
+                p.name = info["name"]
+                applied += 1
+        print("aisquare reference applied: %d" % applied)
+        if applied:
+            n.warnings = [w for w in n.warnings if w["code"] != "UNNAMED_PISTE"] or n.warnings
+
+    lp, w_merge = merge_same_name(n)
+    g, w_graph = build_graph(n, lp)
+    all_warnings = n.warnings + w_merge + w_graph
+    print("logic pistes=%d nodes=%d edges=%d warnings=%d"
+          % (len(lp), len(g.nodes), len(g.edges), len(all_warnings)))
+
+    pkg = build_package(prof, n, lp, g, all_warnings)
+    out = REPO / "out" / "packages" / args.resort
+    p = write_package(pkg, out)
+    print("package written: %s (%.1f KB)"
+          % (p, p.stat().st_size / 1024))
+    if all_warnings:
+        print("warnings:", json.dumps(all_warnings, ensure_ascii=False)[:400])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser("skimg")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -50,6 +90,12 @@ def main(argv=None):
     f.add_argument("--resort", required=True)
     f.add_argument("--force", action="store_true", help="忽略缓存强制抓取")
     f.set_defaults(func=cmd_fetch)
+
+    b = sub.add_parser("build", help="产出雪场包（M1）")
+    b.add_argument("--resort", required=True)
+    b.add_argument("--no-reference", action="store_true",
+                   help="跳过 aisquare 命名参考")
+    b.set_defaults(func=cmd_build)
 
     args = ap.parse_args(argv)
     args.func(args)
