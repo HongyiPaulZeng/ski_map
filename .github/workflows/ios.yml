@@ -36,6 +36,7 @@ jobs:
         working-directory: apps/ios
         run: |
           set -o pipefail
+          LOG=xcodebuild.log
           xcodebuild build \
             -project SkiMap.xcodeproj \
             -scheme SkiMap \
@@ -44,7 +45,8 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" | tail -40
+            CODE_SIGN_IDENTITY="" > "$LOG" 2>&1 || { tail -80 "$LOG"; exit 1; }
+          tail -5 "$LOG"
 
       - name: Package as unsigned IPA
         working-directory: apps/ios
