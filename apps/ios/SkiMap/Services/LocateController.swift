@@ -25,20 +25,24 @@ final class LocateController {
     public private(set) var engine = LocateEngine()
 
     public init(loaded: PackageStore.LoadedPackage) {
-        self.package = loaded.package
-        self.index = loaded.index
-        let o = loaded.package.resort.origin
-        self.projector = FixProjector(originLon: o[0], originLat: o[1])
-        self.filter = FixFilter(projector: projector)
-        self.engine = LocateEngine()
-        buildSegments()
+        self.init(pkg: loaded.package, index: loaded.index,
+                  projectorOrigin: loaded.package.resort.origin)
     }
 
     public convenience init(pkg: ResortPackage, index: GeoIndex) {
         let o = pkg.resort.origin
-        let loaded = PackageStore.LoadedPackage(
-            package: pkg, basemapURL: nil, geo: nil, index: index)
-        self.init(loaded: loaded)
+        self.init(pkg: pkg, index: index, projectorOrigin: o)
+    }
+
+    private init(pkg: ResortPackage, index: GeoIndex,
+                 projectorOrigin: [Double]) {
+        self.package = pkg
+        self.index = index
+        self.projector = FixProjector(originLon: projectorOrigin[0],
+                                      originLat: projectorOrigin[1])
+        self.filter = FixFilter(projector: projector)
+        self.engine = LocateEngine()
+        buildSegments()
     }
 
     private func buildSegments() {
