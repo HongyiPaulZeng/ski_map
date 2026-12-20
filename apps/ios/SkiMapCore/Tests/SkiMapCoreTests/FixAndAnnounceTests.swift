@@ -90,7 +90,7 @@ final class FixAndAnnounceTests: XCTestCase {
 
 /// 测试用轻量引擎壳：投影 + 候选 + LocateEngine（与 LocateController 同口径）
 struct EngineHarness {
-    private let engine = LocateEngine()
+    private var engine = LocateEngine()
     private var projectorCache: (Double, Double)?
 
     mutating func step(fix: LocationFix, package: ResortPackage, index: GeoIndex) -> [String] {
