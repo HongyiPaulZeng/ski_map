@@ -75,7 +75,7 @@ final class FixAndAnnounceTests: XCTestCase {
         // 沿 A 道（x=0）从南往北滑：经度不变=0 线，纬度从 47.1-40m 到 47.1+80m
         let mPerLat = GeoMath.mPerDegLat
         var events: [String] = []
-        let engine = EngineHarness()
+        var engine = EngineHarness()
         for i in 0..<15 {
             let y = -40.0 + Double(i) * 12
             let lat = 47.1 + y / mPerLat
