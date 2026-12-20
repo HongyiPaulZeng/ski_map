@@ -19,6 +19,7 @@ from skimg.fetch_osm import fetch_overpass  # noqa: E402
 from skimg.normalize import load_aisquare_reference, normalize  # noqa: E402
 from skimg.topo import build_graph, merge_same_name  # noqa: E402
 from skimg.package import build_package, write_package  # noqa: E402
+from skimg.basemap import build_basemap  # noqa: E402
 
 
 def load_profile(resort_id: str) -> dict:
@@ -80,6 +81,11 @@ def cmd_build(args):
           % (p, p.stat().st_size / 1024))
     if all_warnings:
         print("warnings:", json.dumps(all_warnings, ensure_ascii=False)[:400])
+    if not args.no_basemap:
+        png = build_basemap(prof, out)
+        print("basemap written: %s (%.1f KB)"
+              % (png, png.stat().st_size / 1024))
+        print("ALL DONE M1 for %s" % args.resort)
 
 
 def main(argv=None):
@@ -95,6 +101,7 @@ def main(argv=None):
     b.add_argument("--resort", required=True)
     b.add_argument("--no-reference", action="store_true",
                    help="跳过 aisquare 命名参考")
+    b.add_argument("--no-basemap", action="store_true", help="跳过底图（调试用）")
     b.set_defaults(func=cmd_build)
 
     args = ap.parse_args(argv)
