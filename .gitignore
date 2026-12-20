@@ -1,0 +1,25 @@
+# 本地私有内容（严禁提交）
+*.local.md
+.secrets/
+*.pem
+*.p12
+*.mobileprovision
+*.p8
+
+# 引擎与工具
+.temp/
+__pycache__/
+*.pyc
+.venv/
+out/
+*.egg-info/
+
+# Apple / Xcode
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+
+# 系统
+Thumbs.db
+.DS_Store
