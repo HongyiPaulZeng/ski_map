@@ -42,6 +42,7 @@ public struct ResortPackage: Codable, Sendable {
         public var type: String
         public var lengthM: Double?
         public var estSec: Double?
+        public var sourceWayID: Int?
         public var from: [Double]
         public var to: [Double]
 
@@ -49,6 +50,7 @@ public struct ResortPackage: Codable, Sendable {
             case id, name, type, from, to
             case lengthM = "length_m"
             case estSec = "est_sec"
+            case sourceWayID = "source_way_id"
         }
     }
 
@@ -66,10 +68,12 @@ public struct ResortPackage: Codable, Sendable {
             public var type: String
             public var lengthM: Double?
             public var pisteId: String?
+            public var wayId: Int?
             enum CodingKeys: String, CodingKey {
                 case id, u, v, type
                 case lengthM = "length_m"
                 case pisteId = "piste_id"
+                case wayId = "way_id"
             }
         }
     }

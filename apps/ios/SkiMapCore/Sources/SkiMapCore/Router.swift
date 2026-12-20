@@ -1,0 +1,204 @@
+﻿import Foundation
+import SkiMapCore
+
+/// Swift 鐗堣矾鐢卞櫒锛堜笌 engine/route.py 鍚岃緭鍏ュ悓杈撳嚭锛沢olden 鐢?Python 浜у嚭瀵圭収锛?public struct Router {
+
+    public struct Leg: Equatable, Sendable {
+        public var type: String          // piste | lift | link
+        public var name: String?
+        public var refID: String
+        public var lengthM: Double
+        public var sec: Double
+        public var turn: String
+
+        public init(type: String, name: String?, refID: String,
+                    lengthM: Double, sec: Double, turn: String = "continue") {
+            self.type = type; self.name = name; self.refID = refID
+            self.lengthM = lengthM; self.sec = sec; self.turn = turn
+        }
+    }
+
+    public enum RouteError: Equatable, Sendable {
+        case noPath, targetOffGraph, alreadyThere, emptyGraph
+    }
+
+    public struct RouteResult: Equatable, Sendable {
+        public var totalSec: Double
+        public var totalM: Double
+        public var legs: [Leg]
+    }
+
+    // 閫熷害妯″瀷锛堜笌 Python 涓€鑷达級
+    static let speedByDiff: [String: Double] = [
+        "beginner": 5.0, "intermediate": 7.0, "advanced": 9.0,
+        "expert": 11.0, "freeride": 8.0, "unknown": 5.0,
+    ]
+    static let liftSpeed = 2.5
+    static let liftBoardingSec = 60.0
+    static let maxSpeed = 11.0
+
+    private let pkg: ResortPackage
+    private let nodes: [String: (Double, Double)]
+    private let pistesByID: [String: ResortPackage.Piste]
+    private let liftsByWay: [Int: ResortPackage.Lift]
+    private let liftsByID: [String: ResortPackage.Lift]
+    private var adj: [String: [(String, ResortPackage.GraphJSON.Edge, Double)]] = [:]
+
+    public init(pkg: ResortPackage) {
+        self.pkg = pkg
+        self.nodes = Dictionary(uniqueKeysWithValues:
+            pkg.graph.nodes.map { ($0.id, ($0.xy[0], $0.xy[1])) })
+        self.pistesByID = Dictionary(pkg.pistes.map { ($0.id, $0) })
+        self.liftsByID = Dictionary(pkg.lifts.map { ($0.id, $0) })
+        self.liftsByWay = Dictionary(
+            pkg.lifts.compactMap { l in
+                guard let way = l.sourceWayID else { return nil }
+                return (way, l)
+            }, uniquingKeysWith: { a, _ in a })
+        for n in pkg.graph.nodes { adj[n.id] = [] }
+        for e in pkg.graph.edges {
+            let w = Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)
+            adj[e.u]?.append((e.v, e, w))
+            adj[e.v]?.append((e.u, e, w))
+        }
+    }
+
+    static func edgeSeconds(_ e: ResortPackage.GraphJSON.Edge,
+                            pistes: [String: ResortPackage.Piste],
+                            liftsByWay: [Int: ResortPackage.Lift]) -> Double {
+        switch e.type {
+        case "lift":
+            if let way = e.wayId, let l = liftsByWay[way], let est = l.estSec {
+                return est
+            }
+            return (e.lengthM ?? 0) / liftSpeed + liftBoardingSec
+        case "link":
+            return (e.lengthM ?? 0) / 3.0
+        default:
+            let p = e.pisteID.flatMap { pistes[$0] }
+            let diff = p?.difficulty ?? "unknown"
+            return (e.lengthM ?? 0) / (speedByDiff[diff] ?? 5.0)
+        }
+    }
+
+    /// 鐩爣锛歿kind: "piste"|"lift", id}
+    public func route(from startXY: (Double, Double),
+                      target: (kind: String, id: String)) -> Result<RouteResult, RouteError> {
+        guard !nodes.isEmpty else { return .failure(.emptyGraph) }
+        let goals = targetNodes(kind: target.0, id: target.1)
+        guard !goals.isEmpty else { return .failure(.targetOffGraph) }
+        guard let start = nearestNode(to: startXY) else { return .failure(.emptyGraph) }
+
+        func h(_ n: String) -> Double {
+            var best = Double.infinity
+            let p = nodes[n]!
+            for g in goals {
+                let q = nodes[g]!
+                let d = hypot(p.0 - q.0, p.1 - q.1) / Router.maxSpeed
+                if d < best { best = d }
+            }
+            return best
+        }
+
+        var open: [(Double, Double, String)] = [(h(start), 0, start)]
+        var gScore: [String: Double] = [start: 0]
+        var came: [String: (String, ResortPackage.GraphJSON.Edge)] = [:]
+        var closed: Set<String> = []
+
+        while !open.isEmpty {
+            open.sort { $0.0 < $1.0 }      // 灏忓浘鏃犻渶鍫?            let (_, g, cur) = open.removeFirst()
+            if closed.contains(cur) { continue }
+            closed.insert(cur)
+            if goals.contains(cur) {
+                if cur == start { return .failure(.alreadyThere) }
+                return .success(buildLegs(end: cur, came: came))
+            }
+            for (nxt, e, w) in adj[cur] ?? [] {
+                let ng = g + w
+                if ng < gScore[nxt] ?? .infinity {
+                    gScore[nxt] = ng
+                    came[nxt] = (cur, e)
+                    open.append((ng + h(nxt), ng, nxt))
+                }
+            }
+        }
+        return .failure(.noPath)
+    }
+
+    private func nearestNode(to xy: (Double, Double)) -> String? {
+        var best: String?
+        var bd = Double.infinity
+        for (id, n) in nodes {
+            let d = hypot(n.0 - xy.0, n.1 - xy.1)
+            if d < bd { best = id; bd = d }
+        }
+        return best
+    }
+
+    private func targetNodes(kind: String, id: String) -> Set<String> {
+        var out = Set<String>()
+        if kind == "piste", let p = pistesByID[id] {
+            let pts = p.polyline.map { ($0[0], $0[1]) }
+            for (nid, n) in nodes {
+                for pt in pts where hypot(n.0 - pt.0, n.1 - pt.1) <= 2.0 {
+                    out.insert(nid)
+                }
+            }
+        } else if kind == "lift", let l = liftsByID[id] {
+            for (nid, n) in nodes {
+                if hypot(n.0 - l.from[0], n.1 - l.from[1]) <= 2.0 ||
+                   hypot(n.0 - l.to[0], n.1 - l.to[1]) <= 2.0 {
+                    out.insert(nid)
+                }
+            }
+        }
+        return out
+    }
+
+    private func buildLegs(end: String,
+                           came: [String: (String, ResortPackage.GraphJSON.Edge)]) -> RouteResult {
+        var chain: [ResortPackage.GraphJSON.Edge] = []
+        var cur = end
+        while let (prev, e) = came[cur] {
+            chain.append(e)
+            cur = prev
+        }
+        chain.reverse()
+
+        var legs: [Leg] = []
+        for e in chain {
+            switch e.type {
+            case "lift":
+                let l = e.wayId.flatMap { liftsByWay[$0] }
+                legs.append(Leg(type: "lift", name: l?.name,
+                                refID: l?.id ?? "lift",
+                                lengthM: e.lengthM ?? 0,
+                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay),
+                                turn: "board"))
+            case "link":
+                legs.append(Leg(type: "link", name: nil, refID: "-",
+                                lengthM: e.lengthM ?? 0,
+                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
+            default:
+                let p = e.pisteID.flatMap { pistesByID[$0] }
+                legs.append(Leg(type: "piste", name: p?.name,
+                                refID: e.pisteID ?? "-",
+                                lengthM: e.lengthM ?? 0,
+                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
+            }
+        }
+        // 鍚堝苟鍚?piste 鐩搁偦娈?        var merged: [Leg] = []
+        for lg in legs {
+            if let last = merged.last, lg.type == "piste", last.type == "piste",
+               lg.refID == last.refID {
+                merged[merged.count - 1].lengthM += lg.lengthM
+                merged[merged.count - 1].sec += lg.sec
+            } else {
+                merged.append(lg)
+            }
+        }
+        return RouteResult(totalSec: merged.reduce(0) { $0 + $1.sec },
+                           totalM: merged.reduce(0) { $0 + $1.lengthM },
+                           legs: merged)
+    }
+}
