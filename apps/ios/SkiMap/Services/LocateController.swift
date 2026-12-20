@@ -30,16 +30,19 @@ final class LocateController {
     }
 
     public convenience init(pkg: ResortPackage, index: GeoIndex) {
-        let o = pkg.resort.origin
-        self.init(pkg: pkg, index: index, projectorOrigin: o)
+        self.init(pkg: pkg, index: index, projectorOrigin: pkg.resort.origin)
     }
 
-    private init(pkg: ResortPackage, index: GeoIndex,
-                 projectorOrigin: [Double]) {
+    private convenience init(pkg: ResortPackage, index: GeoIndex,
+                             projectorOrigin: [Double]) {
+        self.init(direct: pkg, index: index, origin: projectorOrigin)
+    }
+
+    /// 指定构造器
+    private init(direct pkg: ResortPackage, index: GeoIndex, origin: [Double]) {
         self.package = pkg
         self.index = index
-        self.projector = FixProjector(originLon: projectorOrigin[0],
-                                      originLat: projectorOrigin[1])
+        self.projector = FixProjector(originLon: origin[0], originLat: origin[1])
         self.filter = FixFilter(projector: projector)
         self.engine = LocateEngine()
         buildSegments()
