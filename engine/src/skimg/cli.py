@@ -88,6 +88,17 @@ def cmd_build(args):
         print("ALL DONE M1 for %s" % args.resort)
 
 
+def cmd_golden(args):
+    from skimg.golden_cases import CASES, run_case
+    out = Path(args.out) if args.out else (REPO / "specs" / "golden")
+    out.mkdir(parents=True, exist_ok=True)
+    for name in sorted(CASES):
+        g = run_case(name)
+        p = out / ("%s.json" % name)
+        p.write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("golden: %s events=%d" % (p.name, len(g["events"])))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser("skimg")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -103,6 +114,10 @@ def main(argv=None):
                    help="跳过 aisquare 命名参考")
     b.add_argument("--no-basemap", action="store_true", help="跳过底图（调试用）")
     b.set_defaults(func=cmd_build)
+
+    g = sub.add_parser("golden", help="生成 Swift 对照基准（specs/golden）")
+    g.add_argument("--out", default=None)
+    g.set_defaults(func=cmd_golden)
 
     args = ap.parse_args(argv)
     args.func(args)

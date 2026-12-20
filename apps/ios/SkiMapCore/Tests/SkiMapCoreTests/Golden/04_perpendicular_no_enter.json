@@ -1,0 +1,155 @@
+{
+ "schema_version": 1,
+ "case": "04_perpendicular_no_enter",
+ "locate_config": {
+  "enter_dist_m": 8.0,
+  "leave_dist_m": 25.0,
+  "heading_tol_deg": 45.0,
+  "confirm_frames": 4,
+  "junction_enter_dist_m": 6.0,
+  "junction_confirm_frames": 6,
+  "junction_radius_m": 30.0,
+  "speed_gate_mps": 1.5,
+  "still_speed_mps": 0.8,
+  "still_sec": 30.0,
+  "cooldown_sec": 90.0,
+  "sticky_delta_m": 5.0,
+  "angle_weight": 0.15,
+  "angle_junk_deg": 0.0
+ },
+ "fixture": {
+  "fixes": [
+   {
+    "x": -50,
+    "y": 500,
+    "t": 0.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": -40,
+    "y": 500,
+    "t": 1.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": -30,
+    "y": 500,
+    "t": 2.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": -20,
+    "y": 500,
+    "t": 3.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": -10,
+    "y": 500,
+    "t": 4.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 500,
+    "t": 5.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 10,
+    "y": 500,
+    "t": 6.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 20,
+    "y": 500,
+    "t": 7.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 30,
+    "y": 500,
+    "t": 8.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 40,
+    "y": 500,
+    "t": 9.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 50,
+    "y": 500,
+    "t": 10.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 60,
+    "y": 500,
+    "t": 11.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 70,
+    "y": 500,
+    "t": 12.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 80,
+    "y": 500,
+    "t": 13.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   },
+   {
+    "x": 90,
+    "y": 500,
+    "t": 14.0,
+    "speed": 6.0,
+    "course": 90.0,
+    "alt": 0.0
+   }
+  ],
+  "segs": [
+   {
+    "piste_id": "pA",
+    "ax": 0,
+    "ay": 0,
+    "bx": 0,
+    "by": 1000
+   }
+  ],
+  "junctions": []
+ },
+ "events": []
+}

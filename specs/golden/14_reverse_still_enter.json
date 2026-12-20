@@ -1,0 +1,207 @@
+{
+ "schema_version": 1,
+ "case": "14_reverse_still_enter",
+ "locate_config": {
+  "enter_dist_m": 8.0,
+  "leave_dist_m": 25.0,
+  "heading_tol_deg": 45.0,
+  "confirm_frames": 4,
+  "junction_enter_dist_m": 6.0,
+  "junction_confirm_frames": 6,
+  "junction_radius_m": 30.0,
+  "speed_gate_mps": 1.5,
+  "still_speed_mps": 0.8,
+  "still_sec": 30.0,
+  "cooldown_sec": 90.0,
+  "sticky_delta_m": 5.0,
+  "angle_weight": 0.15,
+  "angle_junk_deg": 0.0
+ },
+ "fixture": {
+  "fixes": [
+   {
+    "x": 0,
+    "y": 1000,
+    "t": 0.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 990,
+    "t": 1.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 980,
+    "t": 2.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 970,
+    "t": 3.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 960,
+    "t": 4.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 950,
+    "t": 5.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 940,
+    "t": 6.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 930,
+    "t": 7.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 920,
+    "t": 8.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 910,
+    "t": 9.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 900,
+    "t": 10.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 890,
+    "t": 11.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 880,
+    "t": 12.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 870,
+    "t": 13.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 860,
+    "t": 14.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 850,
+    "t": 15.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 840,
+    "t": 16.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 830,
+    "t": 17.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 820,
+    "t": 18.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 810,
+    "t": 19.0,
+    "speed": 6.0,
+    "course": 180.0,
+    "alt": 0.0
+   }
+  ],
+  "segs": [
+   {
+    "piste_id": "pA",
+    "ax": 0,
+    "ay": 0,
+    "bx": 0,
+    "by": 1000
+   }
+  ],
+  "junctions": []
+ },
+ "events": [
+  {
+   "kind": "ENTER",
+   "t": 4.0,
+   "piste_id": "pA",
+   "reason": {
+    "d_m": 0.0,
+    "ang_deg": 0.0,
+    "frames": 4,
+    "junction": false
+   }
+  }
+ ]
+}

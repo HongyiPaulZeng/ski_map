@@ -1,0 +1,286 @@
+{
+ "schema_version": 1,
+ "case": "06_junction_switch",
+ "locate_config": {
+  "enter_dist_m": 8.0,
+  "leave_dist_m": 25.0,
+  "heading_tol_deg": 45.0,
+  "confirm_frames": 4,
+  "junction_enter_dist_m": 6.0,
+  "junction_confirm_frames": 6,
+  "junction_radius_m": 30.0,
+  "speed_gate_mps": 1.5,
+  "still_speed_mps": 0.8,
+  "still_sec": 30.0,
+  "cooldown_sec": 90.0,
+  "sticky_delta_m": 5.0,
+  "angle_weight": 0.15,
+  "angle_junk_deg": 0.0
+ },
+ "fixture": {
+  "fixes": [
+   {
+    "x": 0,
+    "y": 900,
+    "t": 0.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 910,
+    "t": 1.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 920,
+    "t": 2.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 930,
+    "t": 3.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 940,
+    "t": 4.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 950,
+    "t": 5.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 960,
+    "t": 6.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 970,
+    "t": 7.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 980,
+    "t": 8.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 990,
+    "t": 9.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 1000,
+    "t": 10.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 0,
+    "y": 1010,
+    "t": 11.0,
+    "speed": 6.0,
+    "course": 0.0,
+    "alt": 0.0
+   },
+   {
+    "x": 18,
+    "y": 1027,
+    "t": 13.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 36,
+    "y": 1054,
+    "t": 14.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 54,
+    "y": 1081,
+    "t": 15.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 72,
+    "y": 1108,
+    "t": 16.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 90,
+    "y": 1135,
+    "t": 17.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 108,
+    "y": 1162,
+    "t": 18.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 126,
+    "y": 1189,
+    "t": 19.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 144,
+    "y": 1216,
+    "t": 20.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 162,
+    "y": 1243,
+    "t": 21.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 180,
+    "y": 1270,
+    "t": 22.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 198,
+    "y": 1297,
+    "t": 23.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 216,
+    "y": 1324,
+    "t": 24.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 234,
+    "y": 1351,
+    "t": 25.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   },
+   {
+    "x": 252,
+    "y": 1378,
+    "t": 26.0,
+    "speed": 6.0,
+    "course": 33.7,
+    "alt": 0.0
+   }
+  ],
+  "segs": [
+   {
+    "piste_id": "pA",
+    "ax": 0,
+    "ay": 0,
+    "bx": 0,
+    "by": 1000
+   },
+   {
+    "piste_id": "pB",
+    "ax": 0,
+    "ay": 1000,
+    "bx": 200,
+    "by": 1300
+   }
+  ],
+  "junctions": [
+   {
+    "x": 0,
+    "y": 1000
+   }
+  ]
+ },
+ "events": [
+  {
+   "kind": "ENTER",
+   "t": 3.0,
+   "piste_id": "pA",
+   "reason": {
+    "d_m": 0.0,
+    "ang_deg": 0.0,
+    "frames": 4,
+    "junction": false
+   }
+  },
+  {
+   "kind": "EXIT",
+   "t": 15.0,
+   "piste_id": "pA",
+   "reason": {
+    "d_m": 0.0
+   }
+  },
+  {
+   "kind": "ENTER",
+   "t": 15.0,
+   "piste_id": "pB",
+   "reason": {
+    "d_m": 0.0,
+    "ang_deg": 0.0,
+    "frames": 4,
+    "junction": false
+   }
+  }
+ ]
+}
