@@ -1,7 +1,7 @@
-﻿import Foundation
-import SkiMapCore
+import Foundation
 
-/// Swift 鐗堣矾鐢卞櫒锛堜笌 engine/route.py 鍚岃緭鍏ュ悓杈撳嚭锛沢olden 鐢?Python 浜у嚭瀵圭収锛?public struct Router {
+/// Swift version of engine/route.py (same input, same output; golden from Python)
+public struct Router {
 
     public struct Leg: Equatable, Sendable {
         public var type: String          // piste | lift | link
@@ -28,7 +28,7 @@ import SkiMapCore
         public var legs: [Leg]
     }
 
-    // 閫熷害妯″瀷锛堜笌 Python 涓€鑷达級
+    // 速度模型（与 Python 一致）
     static let speedByDiff: [String: Double] = [
         "beginner": 5.0, "intermediate": 7.0, "advanced": 9.0,
         "expert": 11.0, "freeride": 8.0, "unknown": 5.0,
