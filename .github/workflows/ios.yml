@@ -46,20 +46,24 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" | tail -40
 
-      - name: Package .app
+      - name: Package as unsigned IPA
         working-directory: apps/ios
         run: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
           echo "APP=$APP"
-          mkdir -p out
-          ditto -c -k --sequesterRsrc --keepParent "$APP" out/SkiMap-unsigned.zip
-          ls -lh out
+          rm -rf out Payload SkiMap.ipa
+          mkdir -p out Payload
+          cp -R "$APP" Payload/
+          # iOS 应用包规范：Payload/<App>.app 打成 zip 后改名为 .ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload SkiMap.ipa
+          mv SkiMap.ipa out/
+          ls -lh out; unzip -l out/SkiMap.ipa | head -5
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SkiMap-unsigned
-          path: apps/ios/out/SkiMap-unsigned.zip
+          name: SkiMap-unsigned-ipa
+          path: apps/ios/out/SkiMap.ipa
           retention-days: 90
 
       - name: Note
