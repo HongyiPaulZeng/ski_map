@@ -82,9 +82,8 @@ public enum PassportFrame {
 
     public final class Reassembler {
         private var buffers: [UInt16: [Int: Data]] = [:]   // seq → idx→chunk
-        private var sizes: [UInt16: Int] = [:]
-        private var received: Set<UInt16> = []
         private var lastSeq: [String: UInt16] = [:]        // type → max seq
+        private var completedSeqs: [String: Set<UInt16>] = [:]
 
         /// 喂入一个分片；集齐返回完整 payload（并做 seq 回退/重复丢弃）
         public func feed(_ c: Chunk) -> (type: String, seq: UInt16, payload: Data)? {
@@ -114,28 +113,6 @@ public enum PassportFrame {
         }
 
         private var completedSeqs: [String: Set<UInt16>] = [:]
-            var buf = buffers[c.seq] ?? [:]
-            if buf.isEmpty { sizes[c.seq] = 0 }
-            guard buf[c.idx Int()] == nil else { return nil }   // placeholder
-            buf[Int(c.idx)] = c.payload
-            buffers[c.seq] = buf
-            sizes[c.seq] = (sizes[c.seq] ?? 0) + c.payload.count
-            received.insert(c.seq)
-            lastSeq[c.type] = max(lastSeq[c.type] ?? 0, c.seq)
-            if buf.count == Int(c.total) {
-                var out = Data()
-                for i in 0..<Int(c.total) {
-                    guard let part = buf[i] else { return nil }
-                    out.append(part)
-                }
-                buffers[c.seq] = nil
-                sizes[c.seq] = nil
-                guard out.count <= reassemblyLimit else { return nil }
-                received.remove(c.seq)
-                return (c.type, c.seq, out)
-            }
-            return nil
-        }
     }
 
     // MARK: - 字节序工具
