@@ -10,14 +10,18 @@ final class VoiceMessageService {
         let mem: String
         let t: Date
         let durMs: Int
-        var isMine: Bool { mem == "-" }
         var url: URL?
+        var isMine: Bool { mem == "-" }
     }
 
     // MARK: 状态
     private(set) var recording = false
     private(set) var elapsed: TimeInterval = 0
     private(set) var messages: [Message] = []
+
+    func appendLocalMessage(url: URL, ms: Int) {
+        messages.append(Message(mem: "-", t: Date(), durMs: ms, url: url))
+    }
 
     private var engine: AVAudioEngine?
     private var fileURL: URL?
@@ -84,9 +88,12 @@ final class VoiceMessageService {
         engine = nil
         recording = false
         recorder = nil
+        let lastURL = fileURL
         defer { fileURL = nil }
-        guard let url = fileURL, elapsed >= 0.5 else {
-            try? FileManager.default.removeItem(at: url)
+        guard let url = lastURL, elapsed >= 0.5 else {
+            if let u = lastURL {
+                try? FileManager.default.removeItem(at: u)
+            }
             return nil
         }
         return (url, Int(elapsed * 1000))

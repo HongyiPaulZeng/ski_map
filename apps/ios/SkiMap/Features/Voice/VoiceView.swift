@@ -49,9 +49,7 @@ struct VoiceView: View {
                         }
                     } else {
                         if let done = voice.stopRecording() {
-                            let msg = VoiceMessageService.Message(
-                                mem: "-", t: Date(), durMs: done.ms)
-                            voice.messages.append(msg)
+                            voice.appendLocalMessage(url: done.url, ms: done.ms)
                             // 网络：group 正式接入时改经 MQTT 发送信封（I5 真机联调项）
                         }
                     }

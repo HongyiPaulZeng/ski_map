@@ -87,9 +87,6 @@ final class RouteGoldenTests: XCTestCase {
 
     func testIsolatedTarget() {
         let r = Router(pkg: pkt())
-        XCTAssertEqual(try? r.route(from: (0, 0), target: ("piste", "P9"))
-            .map { Result<RouteResult?, Router.RouteError>.success(nil) },
-            nil)
         // 直接断言错误形态
         if case .failure(let e) = r.route(from: (0, 0), target: ("piste", "P9")) {
             XCTAssertEqual(e, .noPath)
