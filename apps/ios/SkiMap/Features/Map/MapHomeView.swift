@@ -6,7 +6,9 @@ struct MapHomeView: View {
     @State private var loaded: PackageStore.LoadedPackage?
     @State private var loadError: String?
     @State private var showList = false
+    @State private var showPlan = false
     @State private var navOn = false
+    @State private var currentXY: (Double, Double)?
     private let location = LocationService()
 
     var body: some View {
@@ -35,24 +37,44 @@ struct MapHomeView: View {
                             }
                         }
                         ToolbarItem(placement: .topBarLeading) {
-                            Button {
-                                navOn.toggle()
-                                if navOn {
-                                    location.start()
-                                    AudioSessionManager.shared.activateForNavigation()
-                                } else {
-                                    location.stop()
-                                    AudioSessionManager.shared.deactivate()
+                            HStack {
+                                Button {
+                                    showPlan = true
+                                } label: {
+                                    Image(systemName: "arrow.triangle.turn.up.right.diamond")
                                 }
-                            } label: {
-                                Image(systemName: navOn
-                                      ? "speaker.wave.3.fill"
-                                      : "speaker.slash")
+                                Button {
+                                    navOn.toggle()
+                                    if navOn {
+                                        location.start()
+                                        AudioSessionManager.shared.activateForNavigation()
+                                    } else {
+                                        location.stop()
+                                        AudioSessionManager.shared.deactivate()
+                                    }
+                                } label: {
+                                    Image(systemName: navOn
+                                          ? "speaker.wave.3.fill"
+                                          : "speaker.slash")
+                                }
                             }
                         }
                     }
                     .sheet(isPresented: $showList) {
                         PisteListView(pkg: loaded.package)
+                    }
+                    .sheet(isPresented: $showPlan) {
+                        RoutePlanView(pkg: loaded.package, startPos: currentXY)
+                    }
+                    .task(id: navOn) {
+                        guard navOn else { return }
+                        // 记录最近位置供路线规划起点
+                        for await f in location.stream {
+                            let o = loaded.package.resort.origin
+                            let xy = GeoMath.llToXY(originLon: o[0], originLat: o[1],
+                                                    lon: f.lon, lat: f.lat)
+                            currentXY = xy
+                        }
                     }
                 } else if let loadError {
                     ContentUnavailableView("加载失败",
