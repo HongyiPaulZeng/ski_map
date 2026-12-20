@@ -24,18 +24,12 @@ final class LocateController {
 
     public private(set) var engine = LocateEngine()
 
-    public init(loaded: PackageStore.LoadedPackage) {
-        self.init(pkg: loaded.package, index: loaded.index,
-                  projectorOrigin: loaded.package.resort.origin)
+    public convenience init(loaded: PackageStore.LoadedPackage) {
+        self.init(pkg: loaded.package, index: loaded.index)
     }
 
     public convenience init(pkg: ResortPackage, index: GeoIndex) {
-        self.init(pkg: pkg, index: index, projectorOrigin: pkg.resort.origin)
-    }
-
-    private convenience init(pkg: ResortPackage, index: GeoIndex,
-                             projectorOrigin: [Double]) {
-        self.init(direct: pkg, index: index, origin: projectorOrigin)
+        self.init(direct: pkg, index: index, origin: pkg.resort.origin)
     }
 
     /// 指定构造器
