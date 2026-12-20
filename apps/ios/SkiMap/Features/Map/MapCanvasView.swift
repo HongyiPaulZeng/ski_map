@@ -1,4 +1,5 @@
 import SwiftUI
+import SkiMapCore
 
 /// 雪道配色（难度）
 enum DifficultyPalette {
