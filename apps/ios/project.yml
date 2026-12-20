@@ -11,11 +11,15 @@ targets:
     platform: iOS
     sources:
       - path: SkiMap
-      - path: SkiMapCore/Sources/SkiMapCore
-        createIntermediateGroups: true
       - path: resources
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: SkiMapCore
+        product: SkiMapCore
+    packages:
+      SkiMapCore:
+        path: ./SkiMapCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hongyipaulzeng.skimap
