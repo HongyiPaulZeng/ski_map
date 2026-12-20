@@ -1,0 +1,15 @@
+{
+ "image": "basemap.png",
+ "width": 4096,
+ "height": 4096,
+ "top_left": [
+  89.912109,
+  47.219568
+ ],
+ "bottom_right": [
+  90.175781,
+  47.100045
+ ],
+ "projection": "web-mercator",
+ "attribution": "AWS Terrain Tiles (Terrarium): USGS SRTM/GMTED2010, NOAA ETOPO1 | https://registry.opendata.aws/terrain-tiles/"
+}

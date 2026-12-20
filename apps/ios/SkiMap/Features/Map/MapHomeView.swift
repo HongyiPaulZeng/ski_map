@@ -1,23 +1,62 @@
 import SwiftUI
+import SkiMapCore
 
-/// 地图主页（I1 起接入雪场包渲染；I0 为骨架占位）
 struct MapHomeView: View {
+    @State private var store = PackageStore()
+    @State private var loaded: PackageStore.LoadedPackage?
+    @State private var loadError: String?
+    @State private var showList = false
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 12) {
-                Image(systemName: "mountain.2.fill")
-                    .font(.system(size: 56))
-                    .foregroundStyle(.cyan)
-                Text("雪图")
-                    .font(.title2.bold())
-                Text("I0 骨架就绪 · 等待雪场包接入")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            Group {
+                if let loaded {
+                    MapCanvasView(pkg: loaded.package,
+                                  geo: loaded.geo,
+                                  basemap: loadImage(loaded.basemapURL))
+                        .ignoresSafeArea(edges: .bottom)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    showList = true
+                                } label: {
+                                    Image(systemName: "list.bullet")
+                                }
+                            }
+                        }
+                        .sheet(isPresented: $showList) {
+                            PisteListView(pkg: loaded.package)
+                        }
+                } else if let loadError {
+                    ContentUnavailableView("加载失败",
+                                           systemImage: "exclamationmark.triangle",
+                                           description: Text(loadError))
+                } else {
+                    ContentUnavailableView("没有内置雪场包",
+                                           systemImage: "map",
+                                           description: Text("I1 状态：等待 CI 打包雪场数据进 Bundle"))
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(white: 0.08))
-            .navigationTitle("地图")
+            .navigationTitle(loaded?.package.resort.name ?? "地图")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear(perform: loadFirst)
         }
+    }
+
+    private func loadFirst() {
+        guard loaded == nil, loadError == nil else { return }
+        do {
+            let ids = try store.available()
+            guard let first = ids.first else { return }
+            loaded = try store.loadFull(resortID: first)
+        } catch {
+            loadError = "\(error.localizedDescription)"
+        }
+    }
+
+    private func loadImage(_ url: URL?) -> UIImage? {
+        guard let url else { return nil }
+        return UIImage(contentsOfFile: url.path)
     }
 }
 
