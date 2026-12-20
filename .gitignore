@@ -1,5 +1,7 @@
 # 本地私有内容（严禁提交）
 *.local.md
+*.local
+.git-credentials.local
 .secrets/
 *.pem
 *.p12
