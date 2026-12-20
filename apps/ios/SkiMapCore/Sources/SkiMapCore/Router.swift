@@ -18,7 +18,7 @@ public struct Router {
         }
     }
 
-    public enum RouteError: Equatable, Sendable {
+    public enum RouteError: Error, Equatable, Sendable {
         case noPath, targetOffGraph, alreadyThere, emptyGraph
     }
 

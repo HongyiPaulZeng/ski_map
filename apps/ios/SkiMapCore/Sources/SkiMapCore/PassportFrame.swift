@@ -111,8 +111,6 @@ public enum PassportFrame {
             }
             return nil
         }
-
-        private var completedSeqs: [String: Set<UInt16>] = [:]
     }
 
     // MARK: - 字节序工具
