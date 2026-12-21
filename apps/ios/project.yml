@@ -1,6 +1,5 @@
 name: SkiMap
 options:
-  bundleIdPrefix: com.hongyipaulzeng
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -11,14 +10,9 @@ packages:
 
 settings:
   base:
+    # 让 xcodebuild 在构建时合并标准计算键（CFBundleIdentifier/CFBundleExecutable 等）；
+    # 中文与业务键全部写在 SkiMap/Info.plist，避免经 pbxproj 造成编码乱码
     GENERATE_INFOPLIST_FILE: YES
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    INFOPLIST_KEY_CFBundleDisplayName: 雪图
-    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-    INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-    INFOPLIST_KEY_NSMicrophoneUsageDescription: 语音对讲需要使用麦克风
-    INFOPLIST_KEY_NSCameraUsageDescription: 扫码入群需要使用相机
-    INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: 雪道地图与导航播报需要定位
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
@@ -26,8 +20,15 @@ targets:
   SkiMap:
     type: application
     platform: iOS
+    settings:
+      base:
+        # 全小写：免费 Apple ID 注册 App ID 时大写字母可能被拒
+        PRODUCT_BUNDLE_IDENTIFIER: com.hongyipaulzeng.skimap
+        INFOPLIST_FILE: SkiMap/Info.plist
     sources:
       - path: SkiMap
+        excludes:
+          - "Info.plist"
       - path: resources
         type: folder
         buildPhase: resources
