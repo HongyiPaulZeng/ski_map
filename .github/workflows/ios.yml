@@ -31,8 +31,9 @@ jobs:
       - name: Python engine tests
         working-directory: engine
         run: |
-          python3 -m pip install --quiet --disable-pip-version-check -r requirements.txt
-          python3 -m pytest -q
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --disable-pip-version-check -r requirements.txt
+          .venv/bin/python -m pytest -q
 
       - name: Resource sanity (schema v2 + pois)
         working-directory: apps/ios/resources
