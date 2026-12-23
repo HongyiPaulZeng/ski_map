@@ -5,8 +5,8 @@ import SkiMapCore
 @Observable
 final class RoutePlanner {
     private let pkg: ResortPackage
-    var startHit: MapHit?
-    var endHit: MapHit?
+    var startHit: MapSelection?
+    var endHit: MapSelection?
     var result: Result<Router.RouteResult, Router.RouteError>?
 
     init(pkg: ResortPackage) {
@@ -27,17 +27,28 @@ final class RoutePlanner {
     }
 
     /// 起点 xy（规划用）；起点不存在时返回 nil，调用方不得静默回退
-    var startXY: (Double, Double)?   { startHit?.xy }
+    var startXY: (Double, Double)? {
+        guard let xy = startHit?.xy else { return nil }
+        return (xy.x, xy.y)
+    }
 
-    func setPoint(_ hit: MapHit, asStart: Bool) {
+    func setPoint(_ hit: MapSelection, asStart: Bool) {
         if asStart { startHit = hit } else { endHit = hit }
         recompute()
     }
 
+    func setPoint(_ entry: SearchEntry, asStart: Bool) {
+        setPoint(MapSelection(kind: entry.kind, id: entry.id,
+                              name: entry.name, subtitle: entry.subtitle,
+                              difficulty: entry.difficulty,
+                              xy: entry.xy), asStart: asStart)
+    }
+
     func recompute() {
-        guard let start = startHit, let end = endHit else { return }
+        guard let start = startHit, let end = endHit, let sxy = start.xy else { return }
         let router = Router(pkg: pkg)
-        result = router.route(from: start.xy, target: (end.kind, end.id))
+        result = router.route(from: (sxy.x, sxy.y),
+                              target: (kind: end.kind, id: end.id))
     }
 
     func clear() {
@@ -45,20 +56,30 @@ final class RoutePlanner {
     }
 }
 
-/// 地图点选卡片：设起点/终点/清空
+/// 地图点选卡片：设起点/终点/关闭
 struct MapHitCard: View {
-    let hit: MapHit
+    let hit: MapSelection
     let isStart: Bool
     let isEnd: Bool
     let onSetStart: () -> Void
     let onSetEnd: () -> Void
     let onDismiss: () -> Void
 
+    private var color: Color {
+        if hit.kind == "lift" { return Color(red: 0.90, green: 0.47, blue: 0.10) }
+        return PisteDifficulty.from(hit.difficulty).color
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Circle().fill(hit.color).frame(width: 10, height: 10)
-                Text(hit.name).font(.headline)
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(color)
+                    .frame(width: 5, height: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(hit.name).font(.headline)
+                    Text(hit.subtitle).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button {
                     onDismiss()
@@ -67,12 +88,11 @@ struct MapHitCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Text(hit.sub).font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 12) {
                 Button {
                     onSetStart()
                 } label: {
-                    Label(isStart ? "✓ 起点" : "设为起点",
+                    Label(isStart ? "起点 ✓" : "设为起点",
                           systemImage: "smallcircle.filled.circle")
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
@@ -83,7 +103,7 @@ struct MapHitCard: View {
                 Button {
                     onSetEnd()
                 } label: {
-                    Label(isEnd ? "✓ 终点" : "设为终点",
+                    Label(isEnd ? "终点 ✓" : "设为终点",
                           systemImage: "mappin.and.ellipse")
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
@@ -107,9 +127,8 @@ struct RouteResultCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                VStack(alignment: .leading) {
-                    Text("路线已规划")
-                        .font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("路线已规划").font(.headline)
                     if let s = summaryText {
                         Text(s).font(.caption).foregroundStyle(.secondary)
                     }
@@ -148,9 +167,9 @@ struct RouteResultCard: View {
 
     private func legChip(_ leg: Router.Leg, index: Int, total: Int) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: leg.type == "lift"
-                  ? "cablecar.fill" : "arrow.down.right")
-                .foregroundStyle(leg.type == "lift" ? .cyan : .green)
+            Image(systemName: leg.type == "lift" ? "cablecar.fill" : "arrow.down.right")
+                .foregroundStyle(leg.type == "lift" ? .orange
+                                 : (leg.type == "link" ? .yellow : .green))
                 .font(.caption)
             VStack(alignment: .leading, spacing: 2) {
                 Text(leg.name ?? (leg.type == "link" ? "连接段" : "雪道"))
@@ -163,7 +182,7 @@ struct RouteResultCard: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color(white: 0.15, opacity: 0.6),
+        .background(Color(white: 0.15, opacity: 0.35),
                     in: RoundedRectangle(cornerRadius: 10))
     }
 }

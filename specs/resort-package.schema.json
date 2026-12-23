@@ -1,6 +1,8 @@
-# 雪场包 JSON Schema（resort-package v1）
+# 雪场包 JSON Schema（resort-package v2）
 
-> 状态：**冻结**（I0）。引擎产出（package.json）与此处一致；App 侧 PackageStore 按此校验。
+> 状态：v1 已冻结（I0）；v2 在 v1 基础上**新增可选 `pois`**（地标），其余字段不变。
+> 引擎产出（package.json）与此处一致；App 侧 PackageStore 兼容 schema_version 1–2（缺 pois 时按空处理）。
+> 一代（v1）实现要读，按需忽略 pois 即可。
 
 ```json
 {
@@ -9,7 +11,7 @@
   "type": "object",
   "required": ["schema_version", "resort", "generated_at", "sources", "pistes", "lifts", "graph"],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": { "enum": [1, 2] },
     "resort": {
       "type": "object",
       "required": ["id", "name", "bbox", "origin"],
@@ -83,6 +85,21 @@
         }
       }
     },
+    "pois": {
+      "type": "array",
+      "description": "地标（v2 新增，可选）：峰顶/缆车站/雪具大厅/酒店/餐饮/停车场",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category", "xy"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "enum": ["peak", "station", "lodge", "hotel", "food", "parking", "other"] },
+          "xy": { "$ref": "#/$defs/xy" },
+          "elevation": { "type": ["number", "null"] }
+        }
+      }
+    },
     "graph": {
       "type": "object",
       "required": ["nodes", "edges"],
@@ -153,7 +170,7 @@
 ```json
 {
   "image": "basemap.png",
-  "width": 4096, "height": 4096,
+  "width": 3072, "height": 3072,
   "top_left": [lon, lat], "bottom_right": [lon, lat],
   "projection": "web-mercator(局部近似)",
   "attribution": "AWS Terrain Tiles (USGS/NOAA) …"

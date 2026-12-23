@@ -1,4 +1,4 @@
-"""cli: build / fetch / replay 子命令入口（原型设计 §11）。
+﻿"""cli: build / fetch / replay 子命令入口（原型设计 §11）。
 
 用法：
   python -m skimg.cli fetch --resort koktokay   # M0 真实抓取（落缓存）
@@ -15,8 +15,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]          # D:\ski_map
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from skimg.fetch_osm import fetch_overpass  # noqa: E402
-from skimg.normalize import load_aisquare_reference, normalize  # noqa: E402
+from skimg.fetch_osm import fetch_overpass, fetch_pois  # noqa: E402
+from skimg.normalize import (extract_pois, load_aisquare_reference,  # noqa: E402
+                             load_extra_pois, merge_pois, normalize)
 from skimg.topo import build_graph, merge_same_name  # noqa: E402
 from skimg.package import build_package, write_package  # noqa: E402
 from skimg.basemap import build_basemap  # noqa: E402
@@ -50,6 +51,11 @@ def cmd_build(args):
     prof = load_profile(args.resort)
     min_lat, min_lon, max_lat, max_lon = prof["bbox_wgs84"]
     data = fetch_overpass(args.resort, (min_lat, min_lon, max_lat, max_lon))
+    if args.no_poi:
+        poi_data = {"elements": []}
+    else:
+        poi_data = fetch_pois(args.resort, (min_lat, min_lon, max_lat, max_lon),
+                              force=getattr(args, "force", False))
 
     n = normalize(data, prof)
     print("normalized: pistes=%d lifts=%d warnings=%d"
@@ -74,7 +80,18 @@ def cmd_build(args):
     print("logic pistes=%d nodes=%d edges=%d warnings=%d"
           % (len(lp), len(g.nodes), len(g.edges), len(all_warnings)))
 
-    pkg = build_package(prof, n, lp, g, all_warnings)
+    pois = extract_pois(poi_data, prof)
+    extra_path = REPO / "data" / "resorts" / args.resort / "pois.extra.json"
+    extra = load_extra_pois(extra_path, prof)
+    if extra:
+        before = len(pois)
+        pois = merge_pois(pois, extra)
+        print("extra pois: %d (%d 新增)" % (len(extra), len(pois) - before))
+    print("pois=%d (%s)" % (len(pois), ", ".join(
+        sorted({"%s:%d" % (c, sum(1 for p in pois if p.category == c))
+                for c in {p.category for p in pois}}))))
+
+    pkg = build_package(prof, n, lp, g, all_warnings, pois=pois)
     out = REPO / "out" / "packages" / args.resort
     p = write_package(pkg, out)
     print("package written: %s (%.1f KB)"
@@ -113,6 +130,7 @@ def main(argv=None):
     b.add_argument("--no-reference", action="store_true",
                    help="跳过 aisquare 命名参考")
     b.add_argument("--no-basemap", action="store_true", help="跳过底图（调试用）")
+    b.add_argument("--no-poi", action="store_true", help="跳过地标抓取（调试用）")
     b.set_defaults(func=cmd_build)
 
     g = sub.add_parser("golden", help="生成 Swift 对照基准（specs/golden）")

@@ -71,7 +71,9 @@ public final class PackageStore {
 
     public func loadFull(resortID: String) throws -> LoadedPackage {
         let pkg = try decodePackage(resortID: resortID)
-        guard pkg.schemaVersion == 1 else { throw StoreError.badSchema(pkg.schemaVersion) }
+        guard (1...2).contains(pkg.schemaVersion) else {
+            throw StoreError.badSchema(pkg.schemaVersion)
+        }
         let geo = try? decodeGeo(resortID: resortID)
         let basemapURL = bundle.resourceURL?
             .appendingPathComponent("\(resortID).basemap.png")

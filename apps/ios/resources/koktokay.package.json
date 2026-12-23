@@ -1,5 +1,5 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "resort": {
   "id": "koktokay",
   "name": "可可托海",
@@ -14,7 +14,7 @@
    47.173
   ]
  },
- "generated_at": "2026-12-20T12:52:36.983049+00:00",
+ "generated_at": "2026-12-23T19:50:44.740552+00:00",
  "sources": [
   {
    "name": "OpenStreetMap contributors",
@@ -3004,6 +3004,268 @@
     1837.3090246128781,
     704.7780519996701
    ]
+  }
+ ],
+ "pois": [
+  {
+   "id": "n14305601374",
+   "name": "2号峰-超级狼顶-2650",
+   "category": "peak",
+   "xy": [
+    -2642.8,
+    -2393.6
+   ],
+   "elevation": null
+  },
+  {
+   "id": "x-main-peak",
+   "name": "3069m 主峰 · 红索上站",
+   "category": "peak",
+   "xy": [
+    3264.2,
+    -589.0
+   ],
+   "elevation": 3069.1
+  },
+  {
+   "id": "n14305601373",
+   "name": "狼王座",
+   "category": "peak",
+   "xy": [
+    274.9,
+    -412.8
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n12161376362",
+   "name": "1索底站",
+   "category": "station",
+   "xy": [
+    -1180.0,
+    1697.2
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n13997237983",
+   "name": "1索顶站",
+   "category": "station",
+   "xy": [
+    664.6,
+    1748.3
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n13888155932",
+   "name": "2索中站（红缆 2500）",
+   "category": "station",
+   "xy": [
+    1837.3,
+    704.8
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n13997237984",
+   "name": "2索底站（红缆）",
+   "category": "station",
+   "xy": [
+    711.9,
+    1712.8
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n9406813549",
+   "name": "2索红缆顶站",
+   "category": "station",
+   "xy": [
+    3264.2,
+    -588.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n9601758932",
+   "name": "2索顶站（黄缆）",
+   "category": "station",
+   "xy": [
+    1997.9,
+    2432.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n9601758931",
+   "name": "3索底站（黄缆）",
+   "category": "station",
+   "xy": [
+    762.9,
+    1794.5
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n12161479293",
+   "name": "4索底站（灰缆）",
+   "category": "station",
+   "xy": [
+    1940.9,
+    2208.2
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n12161479260",
+   "name": "缆车站",
+   "category": "station",
+   "xy": [
+    294.2,
+    -419.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n9406850444",
+   "name": "缆车站",
+   "category": "station",
+   "xy": [
+    3785.4,
+    1816.6
+   ],
+   "elevation": null
+  },
+  {
+   "id": "x-1900-lodge",
+   "name": "1900 雪具大厅",
+   "category": "lodge",
+   "xy": [
+    -1195.6,
+    1736.6
+   ],
+   "elevation": 1877.6
+  },
+  {
+   "id": "x-2200-lodge",
+   "name": "2200 枢纽服务大厅",
+   "category": "lodge",
+   "xy": [
+    696.2,
+    1747.7
+   ],
+   "elevation": 2206.6
+  },
+  {
+   "id": "x-hotel-main",
+   "name": "芳华可可托海度假酒店",
+   "category": "hotel",
+   "xy": [
+    -1301.6,
+    1803.4
+   ],
+   "elevation": 1926.0
+  },
+  {
+   "id": "x-hotel-annex",
+   "name": "雪场酒店副楼",
+   "category": "hotel",
+   "xy": [
+    -1104.8,
+    1836.8
+   ],
+   "elevation": 1916.2
+  },
+  {
+   "id": "n14489531847",
+   "name": "2100小木屋",
+   "category": "food",
+   "xy": [
+    126.7,
+    1466.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14500317866",
+   "name": "2200停车场餐厅",
+   "category": "food",
+   "xy": [
+    634.6,
+    1733.4
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14305601367",
+   "name": "2500小屋",
+   "category": "food",
+   "xy": [
+    1853.2,
+    855.4
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14500317865",
+   "name": "2500小木屋",
+   "category": "food",
+   "xy": [
+    1855.8,
+    729.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14305601370",
+   "name": "2900西餐厅",
+   "category": "food",
+   "xy": [
+    3802.5,
+    1800.2
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14305601371",
+   "name": "3100小木屋",
+   "category": "food",
+   "xy": [
+    3287.1,
+    -603.5
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14500317867",
+   "name": "停车场",
+   "category": "parking",
+   "xy": [
+    603.8,
+    1728.5
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14500317868",
+   "name": "停车场",
+   "category": "parking",
+   "xy": [
+    -1256.4,
+    1645.9
+   ],
+   "elevation": null
+  },
+  {
+   "id": "n14500317895",
+   "name": "停车场",
+   "category": "parking",
+   "xy": [
+    -2569.3,
+    1189.5
+   ],
+   "elevation": null
   }
  ],
  "graph": {

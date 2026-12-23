@@ -1,4 +1,4 @@
-"""basemap: DEM 下载/拼贴/解码 → hillshade → 4096² PNG + geo.json。
+﻿"""basemap: DEM 下载/拼贴/解码 → hillshade → 4096² PNG + geo.json。
 
 对应 docs/原型设计.md §9（M1 收尾）。AWS Terrain Tiles terrarium 格式：
 elev_m = R*256 + G + B/256 − 32768
@@ -97,18 +97,148 @@ def hillshade(dem: np.ndarray, azimuth_deg: float = 315.0,
 
 
 # ---------------------------------------------------------------------------
+# 分层设色 / 等高线 / 地形出图（M1 视觉重制）
+# ---------------------------------------------------------------------------
+
+# 高程色带（雪场图审美：谷底冷青灰 → 岩坡灰蓝 → 高处雪白）
+RAMP: list[tuple[float, tuple[int, int, int]]] = [
+    (0.00, (66, 90, 104)),
+    (0.18, (100, 128, 146)),
+    (0.35, (138, 166, 182)),
+    (0.52, (172, 196, 210)),
+    (0.68, (204, 220, 232)),
+    (0.84, (228, 238, 246)),
+    (1.00, (246, 249, 252)),
+]
+
+
+def terrain_color(elev: float, lo: float, hi: float) -> tuple[int, int, int]:
+    """按高程线性映射到雪场色带；超出范围自动夹取。"""
+    if not math.isfinite(elev):
+        elev = lo
+    if not math.isfinite(lo):
+        lo = 0.0
+    if not math.isfinite(hi) or hi <= lo:
+        t = 0.5
+    else:
+        t = (elev - lo) / (hi - lo)
+        t = max(0.0, min(1.0, t))
+    for i in range(len(RAMP) - 1):
+        t0, c0 = RAMP[i]
+        t1, c1 = RAMP[i + 1]
+        if t <= t1:
+            f = 0.0 if t1 <= t0 else (t - t0) / (t1 - t0)
+            return (int(round(c0[0] + (c1[0] - c0[0]) * f)),
+                    int(round(c0[1] + (c1[1] - c0[1]) * f)),
+                    int(round(c0[2] + (c1[2] - c0[2]) * f)))
+    return RAMP[-1][1]
+
+
+def terrain_lut() -> np.ndarray:
+    """256 级色带查表（向量化出图用）。"""
+    return np.array([terrain_color(i / 255.0 * 5000.0, 0.0, 5000.0)
+                     for i in range(256)], dtype=np.float32)
+
+
+def contour_mask(dem: np.ndarray, interval: float = 50.0) -> np.ndarray:
+    """高程跨过 interval 整数倍的像素（等高线）。平坦处返回全 False。"""
+    d = np.asarray(dem, dtype=np.float32)
+    valid = np.isfinite(d)
+    safe = np.where(valid, d, 0.0)
+    band = np.floor(safe / float(interval))
+    mask = np.zeros(d.shape, dtype=bool)
+    if d.shape[0] > 1:
+        mask[1:, :] |= (band[1:, :] != band[:-1, :]) & valid[1:, :] & valid[:-1, :]
+    if d.shape[1] > 1:
+        mask[:, 1:] |= (band[:, 1:] != band[:, :-1]) & valid[:, 1:] & valid[:, :-1]
+    return mask
+
+
+def _upscale(arr: np.ndarray, size: int) -> np.ndarray:
+    img = Image.fromarray(np.asarray(arr, dtype=np.float32), mode="F")
+    return np.asarray(img.resize((size, size), Image.LANCZOS), dtype=np.float32)
+
+
+def _smooth(arr: np.ndarray, passes: int = 2) -> np.ndarray:
+    """3x3 均值模糊若干次：抑制 DEM 上采样带来的颗粒噪点。"""
+    a = np.asarray(arr, dtype=np.float32)
+    for _ in range(passes):
+        p = np.pad(a, 1, mode="edge")
+        a = (p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:]
+             + p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:]
+             + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]) / 9.0
+    return a
+
+
+def _dilate(mask: np.ndarray) -> np.ndarray:
+    """4 邻域膨胀 1 px（让计曲线更粗、更易读）。"""
+    m = mask.copy()
+    m[1:, :] |= mask[:-1, :]
+    m[:-1, :] |= mask[1:, :]
+    m[:, 1:] |= mask[:, :-1]
+    m[:, :-1] |= mask[:, 1:]
+    return m
+
+
+def render_relief(dem: np.ndarray, size: int = 4096,
+                  interval: float = 50.0, major_interval: float = 200.0,
+                  ) -> Image.Image:
+    """DEM → 分层设色 + 晕渲 + 等高线的 RGB 底图（雪场底图风格）。"""
+    d = np.asarray(dem, dtype=np.float32)
+    if d.ndim != 2:
+        raise ValueError("dem 必须是二维数组")
+    filled = d.copy()
+    if not np.isfinite(filled).all():
+        med = float(np.nanmedian(filled)) if np.isfinite(filled).any() else 0.0
+        filled[~np.isfinite(filled)] = med
+    filled = _smooth(filled, 3)
+
+    up = _upscale(filled, size)
+    lo = float(np.percentile(up, 2))
+    hi = float(np.percentile(up, 98))
+    if hi - lo < 1.0:
+        hi = lo + 1.0
+
+    # 色带（按高程归一化后查表）：先定高程色，再叠光影
+    t = np.clip((up - lo) / (hi - lo), 0.0, 1.0)
+    idx = (t * 255.0).astype(np.uint8)
+    lut = terrain_lut()
+    rgb = lut[idx].astype(np.float32)
+
+    # 晕渲：原始分辨率计算后放大（避免上采样把坡度抹平）；整体提亮
+    hs = hillshade(filled).astype(np.float32) / 255.0
+    shade = 0.80 + 0.20 * _upscale(hs, size)
+    rgb *= shade[..., None]
+
+    # 坡度（用于抑制陡坡上的密集细等高线）
+    dy, dx = np.gradient(filled)
+    steep = _upscale(np.clip(np.hypot(dx, dy), 0.0, 2.0), size)
+
+    # 等高线：细线 50 m（陡坡处跳过，避免线团），粗线 200 m 始终保留
+    minor = contour_mask(up, interval) & (steep < 0.55)
+    major = _dilate(contour_mask(up, major_interval))
+    rgb[minor] *= 0.74
+    rgb[major] *= 0.56
+
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB")
+
+
+# ---------------------------------------------------------------------------
 # 主流程
 # ---------------------------------------------------------------------------
 
-def build_basemap(profile: dict, out_dir: Path, zoom: int = 12,
-                  cache_dir: Path | None = None) -> Path:
+def build_basemap(profile: dict, out_dir: Path, zoom: int = 15,
+                  cache_dir: Path | None = None,
+                  size: int = 3072) -> Path:
     cache = cache_dir or (Path(__file__).resolve().parents[2] / ".cache")
     bbox = tuple(profile["bbox_wgs84"])
     dem, (x0, y0, x1, y1) = build_dem(bbox, zoom, cache)
 
-    # 裁切：全幅重采样到 4096²（原型设计 §9.1）
-    img = Image.fromarray(hillshade(dem))
-    img = img.resize((4096, 4096), Image.BILINEAR)
+    # 分层设色 + 晕渲 + 等高线（原型设计 §9.1）
+    img = render_relief(dem, size=size)
+    # 256 色量化：4K 直出 RGB PNG 近 10 MB，量化后约 1/3，侧载包体更可控
+    img = img.quantize(colors=256, method=Image.MEDIANCUT,
+                       dither=Image.FLOYDSTEINBERG)
     out_dir.mkdir(parents=True, exist_ok=True)
     png = out_dir / "basemap.png"
     img.save(png, optimize=True)
@@ -127,10 +257,10 @@ def build_basemap(profile: dict, out_dir: Path, zoom: int = 12,
 
         return x2lon(fx), y2lat(fy)
 
-    tl = pixel_to_ll(0, 0, 4096, 4096)
-    br = pixel_to_ll(4096, 4096, 4096, 4096)
+    tl = pixel_to_ll(0, 0, size, size)
+    br = pixel_to_ll(size, size, size, size)
     geo = {
-        "image": "basemap.png", "width": 4096, "height": 4096,
+        "image": "basemap.png", "width": size, "height": size,
         "top_left": [round(tl[0], 6), round(tl[1], 6)],
         "bottom_right": [round(br[0], 6), round(br[1], 6)],
         "projection": "web-mercator",

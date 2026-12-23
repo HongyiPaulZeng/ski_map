@@ -35,6 +35,20 @@ QUERY_TEMPLATE = """
 out body;
 """
 
+# 地标单独查（out center 避免把建物几何全量拉回，显著降低 Overpass 负载）
+POI_QUERY_TEMPLATE = """
+[out:json][timeout:120];
+(
+  node["aerialway"]({bbox});
+  node["natural"="peak"]({bbox});
+  node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|alpine_hut|wilderness_hut|chalet)$"]({bbox});
+  node["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|parking)$"]({bbox});
+  way["tourism"~"^(hotel|hostel|guest_house|motel|apartment|alpine_hut|wilderness_hut)$"]({bbox});
+  way["amenity"~"^(restaurant|cafe|fast_food|bar|pub|parking)$"]({bbox});
+);
+out tags center;
+"""
+
 
 def cache_path(resort_id: str, bbox: tuple[float, float, float, float]) -> Path:
     key = "%s|%s" % (resort_id, ",".join("%.4f" % v for v in bbox))
@@ -42,21 +56,16 @@ def cache_path(resort_id: str, bbox: tuple[float, float, float, float]) -> Path:
     return CACHE_DIR / ("osm-%s-%s.json" % (resort_id, h))
 
 
-def fetch_overpass(resort_id: str,
-                   bbox: tuple[float, float, float, float],
-                   force: bool = False,
-                   ) -> dict:
-    """抓取雪道/缆车 OSM 数据；有缓存则直接读（离线可跑）。
+def cache_path(resort_id: str, bbox: tuple[float, float, float, float],
+               kind: str = "osm") -> Path:
+    key = "%s|%s" % (resort_id, ",".join("%.4f" % v for v in bbox))
+    h = hashlib.sha1(key.encode()).hexdigest()[:12]
+    return CACHE_DIR / ("%s-%s-%s.json" % (kind, resort_id, h))
 
-    bbox: (min_lat, min_lon, max_lat, max_lon)
-    返回 Overpass JSON dict（elements + osm3s 元信息）。
-    """
-    cp = cache_path(resort_id, bbox)
-    if not force and cp.exists():
-        return json.loads(cp.read_text(encoding="utf-8"))
 
-    q = QUERY_TEMPLATE.format(bbox=",".join("%.5f" % v for v in bbox))
-    body = urllib.parse.urlencode({"data": q}).encode()
+def _run_query(cp: Path, query: str) -> dict:
+    """执行 Overpass 查询并落缓存（双端点 + 指数退避）。"""
+    body = urllib.parse.urlencode({"data": query}).encode()
     last_err: Exception | None = None
     for ep in ENDPOINTS:
         for attempt in range(RETRIES_PER_ENDPOINT):
@@ -74,3 +83,31 @@ def fetch_overpass(resort_id: str,
                 time.sleep(2 * (4 ** attempt))
     raise RuntimeError("Overpass 全部端点失败: %s / 最后错误: %s"
                        % (ENDPOINTS, last_err))
+
+
+def fetch_overpass(resort_id: str,
+                   bbox: tuple[float, float, float, float],
+                   force: bool = False,
+                   ) -> dict:
+    """抓取雪道/缆车 OSM 数据；有缓存则直接读（离线可跑）。
+
+    bbox: (min_lat, min_lon, max_lat, max_lon)
+    返回 Overpass JSON dict（elements + osm3s 元信息）。
+    """
+    cp = cache_path(resort_id, bbox)
+    if not force and cp.exists():
+        return json.loads(cp.read_text(encoding="utf-8"))
+    q = QUERY_TEMPLATE.format(bbox=",".join("%.5f" % v for v in bbox))
+    return _run_query(cp, q)
+
+
+def fetch_pois(resort_id: str,
+               bbox: tuple[float, float, float, float],
+               force: bool = False,
+               ) -> dict:
+    """抓取地标（峰顶/缆车站/住宿/餐饮/停车场）OSM 数据；单独查询 + 独立缓存。"""
+    cp = cache_path(resort_id, bbox, kind="osm-poi")
+    if not force and cp.exists():
+        return json.loads(cp.read_text(encoding="utf-8"))
+    q = POI_QUERY_TEMPLATE.format(bbox=",".join("%.5f" % v for v in bbox))
+    return _run_query(cp, q)

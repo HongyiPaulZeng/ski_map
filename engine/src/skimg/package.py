@@ -20,7 +20,7 @@ BOARDING_SEC = 60.0
 
 def build_package(profile: dict, n: Normalized, pistes: list[LogicPiste],
                   g: Graph, warnings: list[dict,
-                  ]) -> dict:
+                  ], pois: list | None = None) -> dict:
     import math
     lifts_out = []
     for lw in n.lifts:
@@ -60,8 +60,17 @@ def build_package(profile: dict, n: Normalized, pistes: list[LogicPiste],
                   **({"way_id": e["way_id"]} if "way_id" in e else {})}
                  for e in g.edges]
 
+    pois_out = []
+    for p in (pois or []):
+        pois_out.append({
+            "id": p.osm_id, "name": p.name, "category": p.category,
+            "xy": [round(p.xy[0], 1), round(p.xy[1], 1)],
+            "elevation": (round(p.elevation, 1)
+                          if getattr(p, "elevation", None) is not None else None),
+        })
+
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "resort": {
             "id": profile["id"], "name": profile["name"],
             "bbox": list(profile["bbox_wgs84"]),
@@ -77,6 +86,7 @@ def build_package(profile: dict, n: Normalized, pistes: list[LogicPiste],
         ],
         "pistes": pistes_out,
         "lifts": lifts_out,
+        "pois": pois_out,
         "graph": {"nodes": nodes_out, "edges": edges_out},
         "warnings": warnings,
     }

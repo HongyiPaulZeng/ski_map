@@ -83,16 +83,35 @@ public struct ResortPackage: Codable, Sendable {
         public var count: Int?
     }
 
+    /// 地标（峰顶/缆车站/雪具大厅/酒店/餐饮/停车场），schema v2 起
+    public struct Poi: Codable, Sendable, Identifiable {
+        public var id: String
+        public var name: String
+        public var category: String
+        public var xy: [Double]
+        public var elevation: Double?
+
+        public init(id: String, name: String, category: String,
+                    xy: [Double], elevation: Double? = nil) {
+            self.id = id
+            self.name = name
+            self.category = category
+            self.xy = xy
+            self.elevation = elevation
+        }
+    }
+
     public var schemaVersion: Int
     public var resort: Resort
     public var generatedAt: String?
     public var pistes: [Piste]
     public var lifts: [Lift]
+    public var pois: [Poi]?
     public var graph: GraphJSON
     public var warnings: [Warning]?
 
     enum CodingKeys: String, CodingKey {
-        case resort, pistes, lifts, graph, warnings
+        case resort, pistes, lifts, pois, graph, warnings
         case schemaVersion = "schema_version"
         case generatedAt = "generated_at"
     }

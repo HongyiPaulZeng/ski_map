@@ -1,0 +1,52 @@
+{
+ "note": "手工补充地标：这些位置在 OSM 里没有映射（2026-12-24 实测 bbox 内无带名 building），坐标与名称取自 aisquare 雪道手册公开页面，仅用于自用不上架 App 的离线显示。",
+ "sources": [
+  {
+   "name": "aisquare 雪道手册（地标参考）",
+   "url": "https://www.aisquare.online/ski/?resort=koktokay",
+   "license": "OSM 衍生"
+  }
+ ],
+ "pois": [
+  {
+   "id": "x-1900-lodge",
+   "name": "1900 雪具大厅",
+   "category": "lodge",
+   "lon": 90.0312,
+   "lat": 47.1886,
+   "elevation": 1877.6
+  },
+  {
+   "id": "x-2200-lodge",
+   "name": "2200 枢纽服务大厅",
+   "category": "lodge",
+   "lon": 90.0562,
+   "lat": 47.1887,
+   "elevation": 2206.6
+  },
+  {
+   "id": "x-hotel-main",
+   "name": "芳华可可托海度假酒店",
+   "category": "hotel",
+   "lon": 90.0298,
+   "lat": 47.1892,
+   "elevation": 1926.0
+  },
+  {
+   "id": "x-hotel-annex",
+   "name": "雪场酒店副楼",
+   "category": "hotel",
+   "lon": 90.0324,
+   "lat": 47.1895,
+   "elevation": 1916.2
+  },
+  {
+   "id": "x-main-peak",
+   "name": "3069m 主峰 · 红索上站",
+   "category": "peak",
+   "lon": 90.090135,
+   "lat": 47.167709,
+   "elevation": 3069.1
+  }
+ ]
+}

@@ -33,3 +33,7 @@ engine/.cache/
 
 
 apps/ios/resources/packages/
+
+# 引擎缓存（DEM/Overpass 落盘，不入库）
+engine/.cache/
+

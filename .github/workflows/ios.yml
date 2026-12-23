@@ -28,6 +28,17 @@ jobs:
           swift --version
           swift test 2>&1 | tail -30
 
+      - name: Python engine tests
+        working-directory: engine
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check -r requirements.txt
+          python3 -m pytest -q
+
+      - name: Resource sanity (schema v2 + pois)
+        working-directory: apps/ios/resources
+        run: |
+          python3 -c "import json; p=json.load(open('koktokay.package.json',encoding='utf-8')); g=json.load(open('koktokay.geo.json',encoding='utf-8')); assert p['schema_version']==2; assert len(p['pois'])>0; assert g['width']==g['height']>0; print('pois',len(p['pois']),'basemap',g['width'])"
+
       - name: Generate Xcode project
         working-directory: apps/ios
         run: xcodegen generate
