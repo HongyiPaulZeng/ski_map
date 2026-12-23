@@ -178,14 +178,14 @@ struct MapCanvasView: View {
             .contentShape(Rectangle())
             .onTapGesture { location in
                 if let onHit {
-                    if let h = MapHitTester.hit(at: location, size: size,
+                    if let h = MapHitTester.hit(at: location, size: gm.size,
                                                 camera: camera, pkg: pkg) {
                         onHit(h)
                     }
                 }
             }
             .onTapGesture(count: 2) { location in
-                camera.zoom(factor: 2, anchorScreen: location, viewSize: size)
+                camera.zoom(factor: 2, anchorScreen: location, viewSize: gm.size)
             }
             .gesture(drag.simultaneously(with: magnify(anchoredIn: gm)))
         }

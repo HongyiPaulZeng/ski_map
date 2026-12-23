@@ -37,7 +37,7 @@ struct MapHomeView: View {
                                         selectedHit = nil
                                     },
                                     onSetEnd: {
-                                        planner.setPoint(hit, asEnd: false)
+                                        planner.setPoint(hit, asStart: false)
                                         selectedHit = nil
                                     },
                                     onDismiss: { selectedHit = nil })
@@ -85,7 +85,7 @@ struct MapHomeView: View {
                                 } else {
                                     location.stop()
                                     AudioSessionManager.shared.deactivate()
-                                    planner.clear()
+                                    planner?.clear()
                                 }
                             } label: {
                                 Image(systemName: navOn
