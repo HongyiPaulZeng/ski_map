@@ -6,19 +6,20 @@ struct MapHomeView: View {
     @State private var loaded: PackageStore.LoadedPackage?
     @State private var loadError: String?
     @State private var showList = false
-    @State private var showPlan = false
     @State private var navOn = false
     @State private var currentXY: (Double, Double)?
     private let location = LocationService()
+
+    // 规划态（loaded 就绪后创建，不搞占位包）
+    @State private var planner: RoutePlanner?
+    @State private var selectedHit: MapHit?
 
     var body: some View {
         NavigationStack {
             Group {
                 if let loaded {
                     ZStack(alignment: .top) {
-                        MapCanvasView(pkg: loaded.package,
-                                      geo: loaded.geo,
-                                      basemap: loadImage(loaded.basemapURL))
+                        mapLayer(loaded)
                             .ignoresSafeArea(edges: .bottom)
                         VStack {
                             if navOn {
@@ -26,6 +27,45 @@ struct MapHomeView: View {
                                     .padding(.horizontal)
                             }
                             Spacer()
+                            if let hit = selectedHit, let planner {
+                                MapHitCard(
+                                    hit: hit,
+                                    isStart: planner.startHit?.id == hit.id,
+                                    isEnd: planner.endHit?.id == hit.id,
+                                    onSetStart: {
+                                        planner.setPoint(hit, asStart: true)
+                                        selectedHit = nil
+                                    },
+                                    onSetEnd: {
+                                        planner.setPoint(hit, asEnd: false)
+                                        selectedHit = nil
+                                    },
+                                    onDismiss: { selectedHit = nil })
+                            }
+                            if let result = planner?.result {
+                                if case .failure = result {
+                                    if let fail = planner?.failText {
+                                        Label(fail, systemImage: "xmark.circle")
+                                            .font(.footnote)
+                                            .foregroundStyle(.red)
+                                            .padding(.horizontal)
+                                    }
+                                } else if let ok = routeResult(result) {
+                    RouteResultCard(
+                        result: ok,
+                        onNavigate: {
+                                            selectedHit = nil
+                                            navOn = true
+                                            location.start()
+                                            AudioSessionManager.shared.activateForNavigation()
+                                        },
+                                        onClear: {
+                                            planner?.clear()
+                                            selectedHit = nil
+                                        })
+                                    .padding(.bottom, 90)
+                                }
+                            }
                         }
                     }
                     .toolbar {
@@ -37,34 +77,25 @@ struct MapHomeView: View {
                             }
                         }
                         ToolbarItem(placement: .topBarLeading) {
-                            HStack {
-                                Button {
-                                    showPlan = true
-                                } label: {
-                                    Image(systemName: "arrow.triangle.turn.up.right.diamond")
+                            Button {
+                                navOn.toggle()
+                                if navOn {
+                                    location.start()
+                                    AudioSessionManager.shared.activateForNavigation()
+                                } else {
+                                    location.stop()
+                                    AudioSessionManager.shared.deactivate()
+                                    planner.clear()
                                 }
-                                Button {
-                                    navOn.toggle()
-                                    if navOn {
-                                        location.start()
-                                        AudioSessionManager.shared.activateForNavigation()
-                                    } else {
-                                        location.stop()
-                                        AudioSessionManager.shared.deactivate()
-                                    }
-                                } label: {
-                                    Image(systemName: navOn
-                                          ? "speaker.wave.3.fill"
-                                          : "speaker.slash")
-                                }
+                            } label: {
+                                Image(systemName: navOn
+                                      ? "speaker.wave.3.fill"
+                                      : "speaker.slash")
                             }
                         }
                     }
                     .sheet(isPresented: $showList) {
                         PisteListView(pkg: loaded.package)
-                    }
-                    .sheet(isPresented: $showPlan) {
-                        RoutePlanView(pkg: loaded.package, startPos: currentXY)
                     }
                     .task(id: navOn) {
                         guard navOn else { return }
@@ -74,6 +105,11 @@ struct MapHomeView: View {
                             let xy = GeoMath.llToXY(originLon: o[0], originLat: o[1],
                                                     lon: f.lon, lat: f.lat)
                             currentXY = xy
+                        }
+                    }
+                    .task(id: loaded.package.resort.id) {
+                        if planner == nil {
+                            planner = RoutePlanner(pkg: loaded.package)
                         }
                     }
                 } else if let loadError {
@@ -90,6 +126,24 @@ struct MapHomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: loadFirst)
         }
+    }
+
+    private func mapLayer(_ loaded: PackageStore.LoadedPackage) -> some View {
+        MapCanvasView(pkg: loaded.package,
+                      geo: loaded.geo,
+                      basemap: loadImage(loaded.basemapURL),
+                      route: planner?.result.flatMap {
+                          if case .success(let r) = $0 { return r } else { return nil }
+                      },
+                      onHit: { hit in
+                          selectedHit = hit
+                      })
+    }
+
+    private func routeResult(_ r: Result<Router.RouteResult, Router.RouteError>)
+        -> Router.RouteResult? {
+        if case .success(let v) = r { return v }
+        return nil
     }
 
     private func loadFirst() {

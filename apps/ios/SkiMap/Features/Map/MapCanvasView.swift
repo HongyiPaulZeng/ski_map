@@ -41,13 +41,130 @@ final class MapCamera {
     func zoom(factor: Double) {
         scale = min(2.0, max(0.02, scale * factor))
     }
+
+    /// 围绕屏幕锚点缩放（捏合中心不动）
+    func zoom(factor: Double, anchorScreen: CGPoint, viewSize: CGSize) {
+        let old = scale
+        scale = min(2.0, max(0.02, scale * factor))
+        let f = scale / old
+        // 保持锚点地理坐标对应的屏幕位置不变
+        let anchorMx = centerX + Double(anchorScreen.x - viewSize.width / 2) / old
+        let anchorMy = centerY - Double(anchorScreen.y - viewSize.height / 2) / old
+        centerX = anchorMx - Double(anchorScreen.x - viewSize.width / 2) / scale
+        centerY = anchorMy + Double(anchorScreen.y - viewSize.height / 2) / scale
+    }
+
+    /// 途经点居中（用于路线总览）
+    func focus(x: Double, y: Double) {
+        centerX = x
+        centerY = y
+    }
 }
 
-/// 地图画布：底图 + 雪道 + 缆车（Core Graphics 自绘，暂不做手势拖动—I1.5）
+/// 地图点选命中结果（卡片数据）
+struct MapHit {
+    let kind: String        // piste | lift
+    let id: String
+    let name: String
+    let sub: String         // 难度&长度 / 类型
+    let color: Color
+    let xy: (Double, Double)
+}
+
+enum MapHitTester {
+    /// 屏幕点 → 最近雪道/缆车（阈值内）
+    static func hit(at screen: CGPoint, size: CGSize, camera: MapCamera,
+                    pkg: ResortPackage) -> MapHit? {
+        // 屏幕 → 局部米制
+        let mx = camera.centerX + Double(screen.x - size.width / 2) / camera.scale
+        let my = camera.centerY - Double(screen.y - size.height / 2) / camera.scale
+        let thresholdM = 25.0 / camera.scale   // 25 像素命中容差
+
+        var best: (d: Double, hit: MapHit)?
+        for p in pkg.pistes {
+            guard p.polyline.count >= 2 else { continue }
+            for i in 0..<(p.polyline.count - 1) {
+                let a = p.polyline[i], b = p.polyline[i + 1]
+                let d = distPointToSeg(px: mx, py: my, ax: a[0], ay: a[1],
+                                       bx: b[0], by: b[1])
+                if d < thresholdM && (best == nil || d < best!.d) {
+                    let sub = "\(DifficultyPalette.label(for: p.difficulty)) · " +
+                              (p.name == nil ? "无名道" : km(p.lengthM))
+                    best = (d, MapHit(kind: "piste", id: p.id,
+                                      name: p.name ?? p.id,
+                                      sub: sub,
+                                      color: DifficultyPalette.color(for: p.difficulty),
+                                      xy: nearestOnSeg(px: mx, py: my, ax: a[0], ay: a[1],
+                                                       bx: b[0], by: b[1])))
+                }
+            }
+        }
+        for l in pkg.lifts {
+            let d = distPointToSeg(px: mx, py: my, ax: l.from[0], ay: l.from[1],
+                                   bx: l.to[0], by: l.to[1])
+            if d < thresholdM && (best == nil || d < best!.d) {
+                best = (d, MapHit(kind: "lift", id: l.id,
+                                  name: l.name ?? l.id,
+                                  sub: "缆车 · \(lkm(l.type))",
+                                  color: .cyan,
+                                  xy: nearestOnSeg(px: mx, py: my, ax: l.from[0], ay: l.from[1],
+                                                   bx: l.to[0], by: l.to[1])))
+            }
+        }
+        return best?.hit
+    }
+
+    private static func lkm(_ t: String) -> String {
+        switch t {
+        case "chairlift": return "吊椅"
+        case "gondola": return "吊箱"
+        case "t-bar": return "T型拖牵"
+        case "j-bar": return "J型拖牵"
+        case "rope_tow": return "魔毯/拖牵"
+        case "platter": return "碟式拖牵"
+        default: return t
+        }
+    }
+
+    private static func km(_ m: Double) -> String {
+        m >= 1000 ? String(format: "%.1f km", m / 1000)
+                  : String(format: "%.0f m", m)
+    }
+
+    private static func distPointToSeg(px: Double, py: Double,
+                                       ax: Double, ay: Double,
+                                       bx: Double, by: Double) -> Double {
+        let vx = bx - ax, vy = by - ay
+        let wx = px - ax, wy = py - ay
+        let c1 = vx * wx + vy * wy
+        if c1 <= 0 { return hypot(px - ax, py - ay) }
+        let c2 = vx * vx + vy * vy
+        if c2 <= c1 { return hypot(px - bx, py - by) }
+        let t = c1 / c2
+        return hypot(px - (ax + t * vx), py - (ay + t * vy))
+    }
+
+    private static func nearestOnSeg(px: Double, py: Double,
+                                     ax: Double, ay: Double,
+                                     bx: Double, by: Double) -> (Double, Double) {
+        let vx = bx - ax, vy = by - ay
+        let wx = px - ax, wy = py - ay
+        let c2 = vx * vx + vy * vy
+        guard c2 > 0 else { return (ax, ay) }
+        var t = (vx * wx + vy * wy) / c2
+        t = min(1, max(0, t))
+        return (ax + t * vx, ay + t * vy)
+    }
+}
+
+/// 地图画布：底图 + 雪道 + 缆车 + 路线高亮（拖动/捏合/双击/点选）
 struct MapCanvasView: View {
     let pkg: ResortPackage
     let geo: GeoJSON?
     let basemap: UIImage?
+    var route: Router.RouteResult?      // 上图路线（nil = 规划态不渲染）
+    var onHit: ((MapHit) -> Void)?      // 点选回调（nil = 不处理点选）
+
     @State private var camera = MapCamera()
 
     var body: some View {
@@ -56,15 +173,64 @@ struct MapCanvasView: View {
                 drawBasemap(ctx: ctx, size: size)
                 drawPistes(ctx: ctx, size: size)
                 drawLifts(ctx: ctx, size: size)
+                drawRoute(ctx: ctx, size: size)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { location in
+                if let onHit {
+                    if let h = MapHitTester.hit(at: location, size: size,
+                                                camera: camera, pkg: pkg) {
+                        onHit(h)
+                    }
+                }
+            }
+            .onTapGesture(count: 2) { location in
+                camera.zoom(factor: 2, anchorScreen: location, viewSize: size)
+            }
+            .gesture(drag.simultaneously(with: magnify(anchoredIn: gm)))
         }
     }
 
-    // MARK: 坐标转换（局部米制 → 屏幕）
+    // MARK: - 手势
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 1)
+            .onChanged { v in
+                camera.pan(Double(v.translation.width - lastDrag.width),
+                           Double(v.translation.height - lastDrag.height))
+                lastDrag = v.translation
+            }
+            .onEnded { _ in lastDrag = .zero }
+    }
+    @State private var lastDrag: CGSize = .zero
+
+    private func magnify(anchoredIn gm: GeometryProxy) -> some Gesture {
+        MagnifyGesture()
+            .onChanged { v in
+                // 增量缩放：每次回调相对上次的比例
+                if lastPinch != 0 {
+                    camera.zoom(factor: v.magnification / lastPinch,
+                                anchorScreen: CGPoint(x: gm.size.width / 2,
+                                                      y: gm.size.height / 2),
+                                viewSize: gm.size)
+                }
+                lastPinch = v.magnification
+            }
+            .onEnded { _ in lastPinch = 1 }
+    }
+    @State private var lastPinch: Double = 1
+
+    // MARK: - 坐标转换（局部米制 → 屏幕）
+
     private func toScreen(_ xy: [Double], size: CGSize) -> CGPoint {
-        // bbox 从 geo.json（Mercator 角点）转局部米制，让底图与矢量同坐标系
         let sx = size.width / 2 + (CGFloat(xy[0] - camera.centerX)) * camera.scale
         let sy = size.height / 2 - (CGFloat(xy[1] - camera.centerY)) * camera.scale
+        return CGPoint(x: sx, y: sy)
+    }
+
+    private func toScreenXY(_ xy: (Double, Double), size: CGSize) -> CGPoint {
+        let sx = size.width / 2 + (CGFloat(xy.0 - camera.centerX)) * camera.scale
+        let sy = size.height / 2 - (CGFloat(xy.1 - camera.centerY)) * camera.scale
         return CGPoint(x: sx, y: sy)
     }
 
@@ -118,6 +284,57 @@ struct MapCanvasView: View {
             ctx.stroke(path, with: .color(.gray.opacity(0.6)),
                        style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
         }
+    }
+
+    // MARK: - 路线高亮
+
+    private func drawRoute(ctx: GraphicsContext, size: CGSize) {
+        guard let route else { return }
+        // 底衬粗线（白）
+        var under = Path()
+        var first = true
+        var startPt: CGPoint?
+        for (i, leg) in route.legs.enumerated() {
+            for (j, xy) in leg.nodesXY.enumerated() {
+                let pt = toScreenXY(xy, size: size)
+                if i == 0 && j == 0 { startPt = pt }
+                if first { under.move(to: pt); first = false }
+                else { under.addLine(to: pt) }
+            }
+        }
+        ctx.stroke(under, with: .color(.white.opacity(0.9)),
+                   style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+
+        // 各腿着色：piste=荧光绿 / lift=青 / link=黄
+        for leg in route.legs {
+            guard leg.nodesXY.count >= 2 else { continue }
+            var path = Path()
+            var f = true
+            for xy in leg.nodesXY {
+                let pt = toScreenXY(xy, size: size)
+                if f { path.move(to: pt); f = false }
+                else { path.addLine(to: pt) }
+            }
+            let color: Color = leg.type == "lift" ? .cyan
+                : (leg.type == "link" ? .yellow : .green)
+            ctx.stroke(path, with: .color(color.opacity(0.95)),
+                       style: StrokeStyle(lineWidth: 4.5,
+                                          lineCap: .round, lineJoin: .round))
+        }
+
+        // 起终点标记
+        if let s = startPt { drawDot(ctx, at: s, color: .blue, label: "起") }
+        if let lastLeg = route.legs.last, let e = lastLeg.nodesXY.last {
+            drawDot(ctx, at: toScreenXY(e, size: size), color: .red, label: "终")
+        }
+    }
+
+    private func drawDot(_ ctx: GraphicsContext, at p: CGPoint,
+                         color: Color, label: String) {
+        let r: CGFloat = 10
+        ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                 with: .color(color))
+        ctx.draw(Text(label).font(.caption2.bold()).foregroundColor(.white), at: p)
     }
 }
 

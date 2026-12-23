@@ -10,11 +10,23 @@ public struct Router {
         public var lengthM: Double
         public var sec: Double
         public var turn: String
+        /// 腿几何（节点链，局部米制）：供地图高亮渲染；合并段累积拼接
+        public var nodesXY: [(Double, Double)] = []
 
         public init(type: String, name: String?, refID: String,
-                    lengthM: Double, sec: Double, turn: String = "continue") {
+                    lengthM: Double, sec: Double, turn: String = "continue",
+                    nodesXY: [(Double, Double)] = []) {
             self.type = type; self.name = name; self.refID = refID
             self.lengthM = lengthM; self.sec = sec; self.turn = turn
+            self.nodesXY = nodesXY
+        }
+
+        /// Equatable：nodesXY 是元组数组，手写比较
+        public static func == (l: Leg, r: Leg) -> Bool {
+            l.type == r.type && l.name == r.name && l.refID == r.refID
+                && l.lengthM == r.lengthM && l.sec == r.sec && l.turn == r.turn
+                && l.nodesXY.count == r.nodesXY.count
+                && zip(l.nodesXY, r.nodesXY).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
         }
     }
 
@@ -161,15 +173,21 @@ public struct Router {
     private func buildLegs(end: String,
                            came: [String: (String, ResortPackage.GraphJSON.Edge)]) -> RouteResult {
         var chain: [ResortPackage.GraphJSON.Edge] = []
+        var nodeChain: [String] = [end]
         var cur = end
         while let (prev, e) = came[cur] {
             chain.append(e)
+            nodeChain.append(prev)
             cur = prev
         }
         chain.reverse()
+        nodeChain.reverse()
 
         var legs: [Leg] = []
-        for e in chain {
+        for (i, e) in chain.enumerated() {
+            let fromXY = nodes[nodeChain[i]]!
+            let toXY = nodes[nodeChain[i + 1]]!
+            let geo: [(Double, Double)] = [fromXY, toXY]
             switch e.type {
             case "lift":
                 let l = e.wayId.flatMap { liftsByWay[$0] }
@@ -177,26 +195,37 @@ public struct Router {
                                 refID: l?.id ?? "lift",
                                 lengthM: e.lengthM ?? 0,
                                 sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay),
-                                turn: "board"))
+                                turn: "board", nodesXY: geo))
             case "link":
                 legs.append(Leg(type: "link", name: nil, refID: "-",
                                 lengthM: e.lengthM ?? 0,
-                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
+                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay),
+                                nodesXY: geo))
             default:
                 let p = e.pisteId.flatMap { pistesByID[$0] }
                 legs.append(Leg(type: "piste", name: p?.name,
                                 refID: e.pisteId ?? "-",
                                 lengthM: e.lengthM ?? 0,
-                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay)))
+                                sec: Router.edgeSeconds(e, pistes: pistesByID, liftsByWay: liftsByWay),
+                                nodesXY: geo))
             }
         }
-        // 合并同 piste 相邻段
+        // 合并同 piste 相邻段（几何拼接：去重相邻接点）
         var merged: [Leg] = []
         for lg in legs {
             if let last = merged.last, lg.type == "piste", last.type == "piste",
                lg.refID == last.refID {
-                merged[merged.count - 1].lengthM += lg.lengthM
-                merged[merged.count - 1].sec += lg.sec
+                var m = merged[merged.count - 1]
+                m.lengthM += lg.lengthM
+                m.sec += lg.sec
+                if let firstOfNew = lg.nodesXY.first,
+                   let lastOfOld = m.nodesXY.last,
+                   firstOfNew.0 == lastOfOld.0, firstOfNew.1 == lastOfOld.1 {
+                    m.nodesXY.append(contentsOf: lg.nodesXY.dropFirst())
+                } else {
+                    m.nodesXY.append(contentsOf: lg.nodesXY)
+                }
+                merged[merged.count - 1] = m
             } else {
                 merged.append(lg)
             }

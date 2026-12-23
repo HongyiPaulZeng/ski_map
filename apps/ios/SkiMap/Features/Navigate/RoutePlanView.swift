@@ -1,100 +1,23 @@
 import SwiftUI
 import SkiMapCore
 
-/// 路线规划视图（详细设计 §4.13）：搜索目标 → 腿序列表
-struct RoutePlanView: View {
-    let pkg: ResortPackage
-    let startPos: (Double, Double)?
+/// 规划状态机：从地图点选/搜索收集起终点 → Router → 展示 + 开始导航
+@Observable
+final class RoutePlanner {
+    private let pkg: ResortPackage
+    var startHit: MapHit?
+    var endHit: MapHit?
+    var result: Result<Router.RouteResult, Router.RouteError>?
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
-    @State private var result: Result<Router.RouteResult, Router.RouteError>?
-    @State private var selectedName: String?
-
-    /// 可选目标：雪道 + 缆车合并搜索
-    private var matches: [(kind: String, id: String, name: String, sub: String)] {
-        let p = pkg.pistes.filter { $0.name != nil }
-            .map { (kind: "piste", id: $0.id, name: $0.name ?? "",
-                    sub: "雪道 · \(km($0.lengthM))") }
-        let l = pkg.lifts
-            .map { (kind: "lift", id: $0.id, name: $0.name ?? $0.id,
-                    sub: "缆车 · \($0.type)") }
-        let all = p + l
-        guard !query.isEmpty else { return Array(all.prefix(30)) }
-        return all.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    init(pkg: ResortPackage) {
+        self.pkg = pkg
     }
 
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("搜索目标（雪道 / 缆车）") {
-                    TextField("名称", text: $query)
-                        .textFieldStyle(.plain)
-                }
-                Section("候选") {
-                    ForEach(matches, id: \.id) { m in
-                        Button {
-                            run(kind: m.kind, id: m.id, name: m.name)
-                        } label: {
-                            HStack {
-                                Image(systemName: m.kind == "lift"
-                                      ? "cablecar" : "point.topleft.down.curvedto.point.bottomright.up")
-                                    Text(m.name)
-                                Spacer()
-                                Text(m.sub)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .tint(.primary)
-                    }
-                }
-                if let result {
-                    Section("路线") {
-                        switch result {
-                        case .success(let r):
-                            Text(String(format: "总程 %.0f m · 约 %.0f 分钟",
-                                        r.totalM, r.totalSec / 60))
-                                .font(.headline)
-                            ForEach(Array(r.legs.enumerated()), id: \.offset) { _, leg in
-                                HStack {
-                                    Image(systemName: leg.type == "lift"
-                                          ? "cablecar.fill" : "arrow.down.right")
-                                        .foregroundStyle(leg.type == "lift" ? .cyan : .green)
-                                    Text(leg.name ?? (leg.type == "link" ? "连接段" : leg.refID))
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text(String(format: "%.1f km · %.0f 分钟",
-                                                leg.lengthM / 1000, leg.sec / 60))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        case .failure(let e):
-                            Label(errText(e), systemImage: "xmark.circle")
-                                .foregroundStyle(.red)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("路线规划")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
-                }
-            }
-        }
-    }
+    var hasStart: Bool { startHit != nil }
+    var hasEnd: Bool { endHit != nil }
 
-    private func run(kind: String, id: String, name: String) {
-        selectedName = name
-        let r = Router(pkg: pkg)
-        let start = startPos ?? (pkg.graph.nodes.first?.xy[0] ?? 0,
-                                 pkg.graph.nodes.first?.xy[1] ?? 0)
-        result = r.route(from: start, target: (kind, id))
-    }
-
-    private func errText(_ e: Router.RouteError) -> String {
+    var failText: String? {
+        guard case .failure(let e) = result else { return nil }
         switch e {
         case .noPath: return "无法到达（图不连通）"
         case .targetOffGraph: return "目标不在路网上"
@@ -103,7 +26,144 @@ struct RoutePlanView: View {
         }
     }
 
-    private func km(_ m: Double) -> String {
-        m >= 1000 ? String(format: "%.1f km", m / 1000) : String(format: "%.0f m", m)
+    /// 起点 xy（规划用）；起点不存在时返回 nil，调用方不得静默回退
+    var startXY: (Double, Double)?   { startHit?.xy }
+
+    func setPoint(_ hit: MapHit, asStart: Bool) {
+        if asStart { startHit = hit } else { endHit = hit }
+        recompute()
+    }
+
+    func recompute() {
+        guard let start = startHit, let end = endHit else { return }
+        let router = Router(pkg: pkg)
+        result = router.route(from: start.xy, target: (end.kind, end.id))
+    }
+
+    func clear() {
+        startHit = nil; endHit = nil; result = nil
+    }
+}
+
+/// 地图点选卡片：设起点/终点/清空
+struct MapHitCard: View {
+    let hit: MapHit
+    let isStart: Bool
+    let isEnd: Bool
+    let onSetStart: () -> Void
+    let onSetEnd: () -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Circle().fill(hit.color).frame(width: 10, height: 10)
+                Text(hit.name).font(.headline)
+                Spacer()
+                Button {
+                    onDismiss()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text(hit.sub).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button {
+                    onSetStart()
+                } label: {
+                    Label(isStart ? "✓ 起点" : "设为起点",
+                          systemImage: "smallcircle.filled.circle")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(isStart ? .green : .blue)
+
+                Button {
+                    onSetEnd()
+                } label: {
+                    Label(isEnd ? "✓ 终点" : "设为终点",
+                          systemImage: "mappin.and.ellipse")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(isEnd ? .green : .orange)
+            }
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+}
+
+/// 路线结果底部卡片：总览 + 腿列表 + 开始导航
+struct RouteResultCard: View {
+    let result: Router.RouteResult
+    let onNavigate: () -> Void
+    let onClear: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("路线已规划")
+                        .font(.headline)
+                    if let s = summaryText {
+                        Text(s).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button("清除", role: .destructive) { onClear() }
+                    .font(.subheadline)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    let total = result.legs.count
+                    ForEach(Array(result.legs.enumerated()), id: \.offset) { i, leg in
+                        legChip(leg, index: i, total: total)
+                    }
+                }
+            }
+            Button {
+                onNavigate()
+            } label: {
+                Label("开始导航", systemImage: "location.north.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal)
+    }
+
+    private var summaryText: String? {
+        String(format: "%.1f km · 约 %.0f 分钟",
+               result.totalM / 1000, result.totalSec / 60)
+    }
+
+    private func legChip(_ leg: Router.Leg, index: Int, total: Int) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: leg.type == "lift"
+                  ? "cablecar.fill" : "arrow.down.right")
+                .foregroundStyle(leg.type == "lift" ? .cyan : .green)
+                .font(.caption)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(leg.name ?? (leg.type == "link" ? "连接段" : "雪道"))
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Text(String(format: "%.1fkm·%.0f分", leg.lengthM / 1000, leg.sec / 60))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(white: 0.15, opacity: 0.6),
+                    in: RoundedRectangle(cornerRadius: 10))
     }
 }
