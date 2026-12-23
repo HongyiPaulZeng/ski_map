@@ -1,6 +1,7 @@
 import Foundation
 
-/// 雪场包仓库：从 Bundle 加载 packages/<id>/ 三件套（详细设计 §4.4）
+/// 雪场包仓库：从 Bundle 根目录加载平铺资源 <id>.package.json / <id>.geo.json / <id>.basemap.png
+/// （侧载安装链路不支持 .app 内子目录，资源平铺到根，详细设计 §4.4 + 平铺规约）
 public final class PackageStore {
 
     public struct ResortMeta: Identifiable, Sendable {
@@ -32,17 +33,16 @@ public final class PackageStore {
         self.bundle = bundle
     }
 
-    /// Bundle 内 packages/ 目录下的全部雪场 id
+    /// Bundle 根目录全部雪场 id（扫描 *.package.json 取前缀）
     public func available() throws -> [String] {
-        guard let root = bundle.url(forResource: "packages", withExtension: nil)
-            ?? bundle.resourceURL?.appendingPathComponent("packages", isDirectory: true),
+        guard let root = bundle.resourceURL,
               FileManager.default.fileExists(atPath: root.path) else {
             return []
         }
         return try FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: nil)
-            .filter { $0.hasDirectoryPath }
-            .map(\.lastPathComponent)
+            .filter { $0.lastPathComponent.hasSuffix(".package.json") }
+            .map { String($0.lastPathComponent.dropLast(".package.json".count)) }
             .sorted()
     }
 
@@ -73,10 +73,8 @@ public final class PackageStore {
         let pkg = try decodePackage(resortID: resortID)
         guard pkg.schemaVersion == 1 else { throw StoreError.badSchema(pkg.schemaVersion) }
         let geo = try? decodeGeo(resortID: resortID)
-        let basemapURL = bundle.url(forResource: "basemap", withExtension: "png",
-                                    subdirectory: "packages/\(resortID)")
-            ?? bundle.resourceURL?
-                .appendingPathComponent("packages/\(resortID)/basemap.png")
+        let basemapURL = bundle.resourceURL?
+            .appendingPathComponent("\(resortID).basemap.png")
         return LoadedPackage(package: pkg,
                              basemapURL: basemapURL,
                              geo: geo,
@@ -87,7 +85,7 @@ public final class PackageStore {
 
     private func packageURL(resortID: String) throws -> URL {
         let u = bundle.resourceURL?
-            .appendingPathComponent("packages/\(resortID)/package.json")
+            .appendingPathComponent("\(resortID).package.json")
         guard let u, FileManager.default.fileExists(atPath: u.path) else {
             throw StoreError.notFound(resortID)
         }
@@ -106,7 +104,7 @@ public final class PackageStore {
 
     private func decodeGeo(resortID: String) throws -> GeoJSON? {
         let u = bundle.resourceURL?
-            .appendingPathComponent("packages/\(resortID)/geo.json")
+            .appendingPathComponent("\(resortID).geo.json")
         guard let u, FileManager.default.fileExists(atPath: u.path) else { return nil }
         return try? JSONDecoder().decode(GeoJSON.self, from: Data(contentsOf: u))
     }

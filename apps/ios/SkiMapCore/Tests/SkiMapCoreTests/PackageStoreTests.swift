@@ -3,12 +3,12 @@ import XCTest
 
 final class PackageStoreTests: XCTestCase {
 
-    /// 构造一个临时 Bundle 目录结构 packages/testresort/{package.json, geo.json}
+    /// 构造平铺布局：<root>/<id>.package.json, <id>.geo.json, <id>.basemap.png
+    /// （侧载安装链路不支持 .app 内子目录，资源全部平铺到根，命名规约 <id>.<role>.<ext>）
     private func makeFixture() throws -> URL {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("pkgs-\(UUID().uuidString)")
-        let dir = root.appendingPathComponent("packages/testresort", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
 
         let pkg: [String: Any] = [
             "schema_version": 1,
@@ -38,9 +38,9 @@ final class PackageStoreTests: XCTestCase {
         ]
 
         let pkgData = try JSONSerialization.data(withJSONObject: pkg)
-        try pkgData.write(to: dir.appendingPathComponent("package.json"))
+        try pkgData.write(to: root.appendingPathComponent("testresort.package.json"))
         let geoData = try JSONSerialization.data(withJSONObject: geo)
-        try geoData.write(to: dir.appendingPathComponent("geo.json"))
+        try geoData.write(to: root.appendingPathComponent("testresort.geo.json"))
         return root
     }
 
@@ -68,12 +68,11 @@ final class PackageStoreTests: XCTestCase {
 
     func testBadSchemaRejected() throws {
         let root = try makeFixture()
-        let dir = root.appendingPathComponent("packages/testresort")
         var pkg = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: dir.appendingPathComponent("package.json"))) as! [String: Any]
+            with: Data(contentsOf: root.appendingPathComponent("testresort.package.json"))) as! [String: Any]
         pkg["schema_version"] = 99
         try JSONSerialization.data(withJSONObject: pkg)
-            .write(to: dir.appendingPathComponent("package.json"))
+            .write(to: root.appendingPathComponent("testresort.package.json"))
         let store = PackageStore(bundle: Bundle(url: root)!)
         XCTAssertThrowsError(try store.loadFull(resortID: "testresort")) { e in
             guard case PackageStore.StoreError.badSchema(99) = e else {

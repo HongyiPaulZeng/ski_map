@@ -29,8 +29,9 @@ targets:
       - path: SkiMap
         excludes:
           - "Info.plist"
+      # 平铺资源（不建子目录）：侧载安装链路不支持 .app 内子目录，
+      # 雪场包以 <id>.package.json / <id>.geo.json / <id>.basemap.png 平铺到 .app 根
       - path: resources
-        type: folder
         buildPhase: resources
     dependencies:
       - package: SkiMapCore

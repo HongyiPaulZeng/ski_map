@@ -61,6 +61,20 @@ jobs:
           mv SkiMap.ipa out/
           ls -lh out; unzip -l out/SkiMap.ipa | head -5
 
+      - name: Verify flat bundle layout (no subdirectories)
+        working-directory: apps/ios
+        run: |
+          # 侧载安装链路（Sideloadly v0.80 + iOS 26）对 .app 内子目录报
+          # "Missing bundle ID"，资源必须平铺在 .app 根目录
+          BAD=$(find Payload/SkiMap.app -mindepth 2 -not -path "*__pycache__*" -type f | head -20)
+          if [ -n "$BAD" ]; then
+            echo "::error::.app 内发现子目录文件（侧载安装会失败）："
+            echo "$BAD"
+            exit 1
+          fi
+          echo "平铺布局校验通过：.app 内无子目录文件"
+          ls Payload/SkiMap.app/
+
       - name: Verify app bundle metadata
         working-directory: apps/ios
         run: |
